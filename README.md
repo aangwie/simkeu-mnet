@@ -23,6 +23,7 @@ Dibangun dengan **Laravel 12**, **MySQL/MariaDB**, **Tailwind CSS v4**, dan **Vi
 | Buku Kas | Buku besar kas utama dengan filter tanggal/tipe/kategori |
 | Pengaturan | Pull kode dari GitHub (token `github_pat_...`), migrasi database, bersihkan cache, buat symlink, log terminal |
 | Petugas | CRUD akun petugas, atur skema komisi, tunjangan, izin klaim pengeluaran |
+| Data Perusahaan | Nama, nomor, alamat, dan logo perusahaan (base64, maks 500 KB) — logo menjadi favicon seluruh halaman |
 
 ### Petugas (Kolektor Lapangan)
 
@@ -84,6 +85,7 @@ Total Hak Petugas = (Jumlah Nota Tunai x Tarif Komisi) + Tunjangan Tetap +/- Bon
 | `expenses` | Pengeluaran operasional & klaim lapangan (`pending/approved/rejected`) |
 | `cash_ledger` | Buku besar kas utama (`debit` = masuk, `credit` = keluar) + referensi sumber transaksi |
 | `settings` | Penyimpanan pengaturan sistem (URL repo, branch, token GitHub terenkripsi) |
+| `companies` | Profil perusahaan (nama, nomor, alamat) + logo `base64` (`logo_base64`, `logo_mime`, `logo_size`) |
 
 Catatan implementasi:
 
@@ -170,7 +172,7 @@ app/
                            # Payroll, Expense, Report, Collector, Ledger, Settings, Export
   Http/Middleware/         # EnsureUserHasRole (role:admin / role:petugas)
   Models/                  # User, Customer, Invoice, Payment, CollectorDeposit,
-                           # PayrollPayout, Expense, CashLedger, Setting
+                           # PayrollPayout, Expense, CashLedger, Setting, Company
   Queries/ListQueries.php  # Query daftar + filter (dipakai index & ekspor)
   Services/                # PaymentService, DepositService, PayrollService,
                            # ExpenseService, LedgerService, ReportService,
@@ -178,7 +180,7 @@ app/
                            # ExportService, ExcelExportService, PdfExportService
   Support/helpers.php      # rupiah(), periode_id(), tanggal_id(), month_options()
 database/
-  migrations/              # 9 migrasi utama (users, 7 tabel keuangan, settings)
+  migrations/              # 10 migrasi utama (users, 7 tabel keuangan, settings, companies)
   seeders/DatabaseSeeder.php
 lang/id/                   # Pesan validasi & auth bahasa Indonesia
 resources/
@@ -221,7 +223,52 @@ Catatan teknis:
 
 ---
 
+## 7c. Data Perusahaan & Favicon Dinamis
+
+Menu **Data Perusahaan** berada di grup *Manajemen*, tepat di bawah **Data Petugas** (khusus admin).
+
+Field yang dapat diubah:
+
+| Field | Keterangan |
+| --- | --- |
+| Nama Perusahaan | Wajib, maks 150 karakter |
+| Nomor Perusahaan | Opsional, maks 50 karakter (telepon/WhatsApp) |
+| Alamat | Opsional, maks 500 karakter |
+| Logo | PNG/JPG/JPEG/WEBP, **maksimal 500 KB** |
+
+### Penyimpanan logo sebagai base64
+
+- Saat diunggah, berkas dibaca sebagai biner lalu di-encode: `base64_encode(file_get_contents(...))`.
+- Hasilnya disimpan pada kolom `companies.logo_base64` (tipe `LONGTEXT`), bersama `logo_mime` (mis. `image/png`) dan `logo_size` (byte).
+- Tidak ada berkas logo di `public/` — semuanya berasal dari database.
+- Model `App\Models\Company` menyediakan `logoBinary()`, `logoDataUri()`, `hasLogo()`, dan `logoSizeLabel()`.
+- Profil di-cache (`company.current`) agar tidak query tiap request; cache dihapus otomatis setiap kali data/logonya berubah.
+
+### Logo sebagai favicon seluruh halaman
+
+| Rute | Fungsi |
+| --- | --- |
+| `GET /favicon.ico` | Favicon dinamis: logo perusahaan, atau ikon SVG bawaan bila belum ada |
+| `GET /logo-perusahaan` | Logo ukuran penuh untuk sidebar, halaman login, dan pratinjau |
+
+Kedua rute **publik** (tanpa login) karena browser meminta favicon juga di halaman login.
+Pada semua layout dipasang:
+
+```blade
+<link rel="icon" href="{{ company_favicon_url() }}" sizes="any">
+<link rel="apple-touch-icon" href="{{ company_favicon_url() }}">
+```
+
+> Catatan: berkas bawaan `public/favicon.ico` (0 byte) dihapus agar tidak menutupi rute dinamis.
+> Setelah mengganti logo, lakukan hard refresh (`Ctrl + F5`) bila tab browser masih menampilkan ikon lama.
+
+Nama perusahaan otomatis dipakai pada judul halaman (`<title>`), sidebar, footer, halaman login,
+ serta kop dan footer dokumen PDF.
+
+---
+
 ## 7b. DataTable (Pencarian Instan + Autocomplete)
+
 Semua tabel daftar memakai komponen DataTable buatan sendiri (tanpa library eksternal):
 
 - **Ketik langsung terfilter** — baris yang tidak cocok disembunyikan seketika tanpa menekan tombol.
@@ -300,7 +347,7 @@ Perilaku penting:
 php artisan test
 ```
 
-Test mencakup autentikasi, kontrol akses per role, alur pembayaran tunai/transfer, verifikasi & penolakan setoran, perhitungan honor, validasi nominal pembayaran, pengaturan sistem (simpan token terenkripsi, migrasi, clear cache, symlink, log terminal), pencarian DataTable, serta ekspor PDF/Excel (semua dataset, filter, dan batasan role). Test memakai SQLite in-memory (lihat `phpunit.xml`) sehingga tidak mengganggu database MySQL.
+Test mencakup autentikasi, kontrol akses per role, alur pembayaran tunai/transfer, verifikasi & penolakan setoran, perhitungan honor, validasi nominal pembayaran, pengaturan sistem (simpan token terenkripsi, migrasi, clear cache, symlink, log terminal), pencarian DataTable, ekspor PDF/Excel (semua dataset, filter, dan batasan role), serta profil perusahaan (simpan data, logo base64, batas 500 KB, validasi gambar, hapus logo, dan favicon dinamis). Test memakai SQLite in-memory (lihat `phpunit.xml`) sehingga tidak mengganggu database MySQL.
 
 ---
 
@@ -320,6 +367,8 @@ Test mencakup autentikasi, kontrol akses per role, alur pembayaran tunai/transfe
 | Ekspor PDF gagal / font kotak | Pastikan ekstensi `gd` & `dom` aktif; DomPDF memakai font DejaVu Sans bawaan |
 | Ekspor Excel error `ZipArchive` | Aktifkan ekstensi `zip` pada `php.ini` |
 | File ekspor menumpuk di `storage/app/exports` | File dihapus otomatis setelah diunduh; hapus manual bila proses terputus |
+| Logo tidak mau diunggah | Pastikan ukuran ≤ 500 KB dan format PNG/JPG/JPEG/WEBP |
+| Favicon tidak berubah | Hard refresh (`Ctrl + F5`); pastikan `public/favicon.ico` tidak ada (agar rute dinamis dipakai) |
 
 ---
 

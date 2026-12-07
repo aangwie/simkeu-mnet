@@ -6,11 +6,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="theme-color" content="#991b1b">
-    <title>Masuk &middot; {{ config('app.name') }}</title>
+    <link rel="icon" href="{{ company_favicon_url() }}" sizes="any">
+    <link rel="apple-touch-icon" href="{{ company_favicon_url() }}">
+    <title>Masuk &middot; {{ company_name() }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 
 <body class="h-full bg-slate-100">
+    @php
+        $company = company();
+    @endphp
+
     <div class="flex min-h-screen">
         {{-- Panel branding --}}
         <div class="relative hidden w-1/2 overflow-hidden bg-gradient-to-br from-brand-900 via-brand-800 to-brand-950 lg:flex lg:flex-col lg:justify-between">
@@ -23,17 +29,22 @@
 
             <div class="relative p-10 xl:p-14">
                 <div class="flex items-center gap-3">
-                    <span class="grid h-12 w-12 place-items-center rounded-2xl bg-white/10 text-white ring-1 ring-white/20">
-                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
-                            stroke-linecap="round" class="h-6 w-6">
-                            <path d="M2.5 8.5a15 15 0 0119 0" />
-                            <path d="M5.5 12a10.5 10.5 0 0113 0" />
-                            <path d="M8.5 15.5a6 6 0 017 0" />
-                            <circle cx="12" cy="19" r="1.2" fill="currentColor" stroke="none" />
-                        </svg>
-                    </span>
+                    @if ($company->hasLogo())
+                        <img src="{{ route('company.logo') }}" alt="Logo {{ $company->name }}"
+                            class="h-12 w-12 rounded-2xl bg-white object-contain p-1 ring-1 ring-white/25">
+                    @else
+                        <span class="grid h-12 w-12 place-items-center rounded-2xl bg-white/10 text-white ring-1 ring-white/20">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                                stroke-linecap="round" class="h-6 w-6">
+                                <path d="M2.5 8.5a15 15 0 0119 0" />
+                                <path d="M5.5 12a10.5 10.5 0 0113 0" />
+                                <path d="M8.5 15.5a6 6 0 017 0" />
+                                <circle cx="12" cy="19" r="1.2" fill="currentColor" stroke="none" />
+                            </svg>
+                        </span>
+                    @endif
                     <div>
-                        <p class="text-sm font-extrabold tracking-tight text-white">SIMKEU RT/RW Net</p>
+                        <p class="text-sm font-extrabold tracking-tight text-white">{{ $company->name }}</p>
                         <p class="text-[11px] font-medium text-brand-200">Sistem Pencatatan Keuangan</p>
                     </div>
                 </div>
@@ -63,7 +74,7 @@
             </div>
 
             <div class="relative p-10 text-[11px] text-brand-200/70 xl:p-14">
-                &copy; {{ now()->year }} SIMKEU RT/RW Net. Dibangun untuk pengelola jaringan lingkungan.
+                &copy; {{ now()->year }} {{ $company->name }}. Dibangun untuk pengelola jaringan lingkungan.
             </div>
         </div>
 
@@ -71,17 +82,22 @@
         <div class="flex w-full flex-col justify-center px-5 py-10 sm:px-10 lg:w-1/2 xl:px-20">
             <div class="mx-auto w-full max-w-md">
                 <div class="mb-8 flex items-center gap-3 lg:hidden">
-                    <span class="grid h-11 w-11 place-items-center rounded-xl bg-brand-600 text-white shadow-lg shadow-brand-600/25">
-                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
-                            stroke-linecap="round" class="h-6 w-6">
-                            <path d="M2.5 8.5a15 15 0 0119 0" />
-                            <path d="M5.5 12a10.5 10.5 0 0113 0" />
-                            <path d="M8.5 15.5a6 6 0 017 0" />
-                            <circle cx="12" cy="19" r="1.2" fill="currentColor" stroke="none" />
-                        </svg>
-                    </span>
+                    @if ($company->hasLogo())
+                        <img src="{{ route('company.logo') }}" alt="Logo {{ $company->name }}"
+                            class="h-11 w-11 rounded-xl bg-white object-contain p-1 shadow-lg ring-1 ring-slate-200">
+                    @else
+                        <span class="grid h-11 w-11 place-items-center rounded-xl bg-brand-600 text-white shadow-lg shadow-brand-600/25">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                                stroke-linecap="round" class="h-6 w-6">
+                                <path d="M2.5 8.5a15 15 0 0119 0" />
+                                <path d="M5.5 12a10.5 10.5 0 0113 0" />
+                                <path d="M8.5 15.5a6 6 0 017 0" />
+                                <circle cx="12" cy="19" r="1.2" fill="currentColor" stroke="none" />
+                            </svg>
+                        </span>
+                    @endif
                     <div>
-                        <p class="text-sm font-extrabold tracking-tight text-slate-900">SIMKEU RT/RW Net</p>
+                        <p class="text-sm font-extrabold tracking-tight text-slate-900">{{ $company->name }}</p>
                         <p class="text-[11px] text-slate-500">Sistem Pencatatan Keuangan</p>
                     </div>
                 </div>
@@ -130,7 +146,7 @@
                 </div>
 
                 <p class="mt-6 text-center text-[11px] text-slate-400">
-                    &copy; {{ now()->year }} SIMKEU RT/RW Net
+                    &copy; {{ now()->year }} {{ $company->name }}
                 </p>
             </div>
         </div>

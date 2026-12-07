@@ -147,6 +147,8 @@ return [
         'commission_value' => 'nilai komisi',
         'fixed_allowance' => 'tunjangan tetap',
         'allowance_notes' => 'rincian tunjangan',
+        'logo' => 'logo perusahaan',
+        'company_name' => 'nama perusahaan',
         'can_claim_expense' => 'izin klaim pengeluaran',
         'is_active' => 'status akun',
         'period' => 'periode',

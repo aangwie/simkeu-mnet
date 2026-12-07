@@ -37,6 +37,20 @@
             letter-spacing: .4px;
         }
 
+        .brand .logo {
+            float: left;
+            height: 34px;
+            width: 34px;
+            object-fit: contain;
+            margin-right: 8px;
+            border-radius: 5px;
+        }
+
+        .brand-name {
+            display: block;
+            padding-top: 2px;
+        }
+
         .brand small {
             display: block;
             font-size: 7.5px;
@@ -172,8 +186,18 @@
 <body>
     <header>
         <div class="brand">
-            SIMKEU RT/RW Net
-            <small>Sistem Pencatatan Keuangan Jaringan Lingkungan</small>
+            @if (! empty($company) && $company->hasLogo())
+                <img src="{{ $company->logoDataUri() }}" alt="" class="logo">
+            @endif
+            <span class="brand-name">
+                {{ ! empty($company) ? $company->name : config('app.name') }}
+                <small>
+                    {{ ! empty($company) && $company->address ? $company->address : 'Sistem Pencatatan Keuangan Jaringan Lingkungan' }}
+                    @if (! empty($company) && $company->phone)
+                        &middot; {{ $company->phone }}
+                    @endif
+                </small>
+            </span>
         </div>
         <div class="doc-title">
             {{ strtoupper($definition->title) }}
@@ -182,7 +206,7 @@
     </header>
 
     <footer>
-        <span>Dicetak {{ $definition->generatedAt() }} &middot; {{ config('app.name') }}</span>
+        <span>Dicetak {{ $definition->generatedAt() }} &middot; {{ ! empty($company) ? $company->name : config('app.name') }}</span>
         <span class="right">Halaman <span class="pagenum"></span></span>
     </footer>
 
@@ -263,7 +287,7 @@
 
     <p class="summary">
         Jumlah baris: {{ count($definition->rows) }} &middot; Dokumen ini dihasilkan otomatis oleh sistem
-        {{ config('app.name') }}. Nilai dalam Rupiah (Rp).
+        {{ ! empty($company) ? $company->name : config('app.name') }}. Nilai dalam Rupiah (Rp).
     </p>
 
     <script type="text/php">

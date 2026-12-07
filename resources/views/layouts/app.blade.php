@@ -7,13 +7,16 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="theme-color" content="#991b1b">
     <meta name="description" content="Sistem pencatatan keuangan RT/RW Net: tagihan, pembayaran, setoran petugas, honor, dan laporan kas.">
-    <title>@yield('title', 'Dashboard') &middot; {{ config('app.name') }}</title>
+    <link rel="icon" href="{{ company_favicon_url() }}" sizes="any">
+    <link rel="apple-touch-icon" href="{{ company_favicon_url() }}">
+    <title>@yield('title', 'Dashboard') &middot; {{ company_name() }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 
 @php
     $user = auth()->user();
     $isAdmin = $user?->isAdmin();
+    $company = company();
 
     $pendingDepositsCount = $isAdmin
         ? \App\Models\CollectorDeposit::query()->where('status', 'pending')->count()
@@ -41,6 +44,7 @@
             ],
             'Manajemen' => [
                 ['label' => 'Data Petugas', 'route' => 'collectors.index', 'icon' => 'user-circle', 'active' => 'collectors.*'],
+                ['label' => 'Data Perusahaan', 'route' => 'company.index', 'icon' => 'building', 'active' => 'company.*'],
                 ['label' => 'Pengaturan', 'route' => 'settings.index', 'icon' => 'cog', 'active' => 'settings.*'],
             ],
         ]
@@ -85,17 +89,22 @@
             </div>
 
             <div class="sidebar-brand relative flex items-center gap-3 px-4 py-5">
-                <span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white/10 text-white ring-1 ring-white/20">
-                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
-                        stroke-linecap="round" class="h-6 w-6">
-                        <path d="M2.5 8.5a15 15 0 0119 0" />
-                        <path d="M5.5 12a10.5 10.5 0 0113 0" />
-                        <path d="M8.5 15.5a6 6 0 017 0" />
-                        <circle cx="12" cy="19" r="1.2" fill="currentColor" stroke="none" />
-                    </svg>
-                </span>
+                @if ($company->hasLogo())
+                    <img src="{{ route('company.logo') }}" alt="Logo {{ $company->name }}"
+                        class="h-11 w-11 shrink-0 rounded-xl bg-white object-contain p-1 ring-1 ring-white/25">
+                @else
+                    <span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white/10 text-white ring-1 ring-white/20">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                            stroke-linecap="round" class="h-6 w-6">
+                            <path d="M2.5 8.5a15 15 0 0119 0" />
+                            <path d="M5.5 12a10.5 10.5 0 0113 0" />
+                            <path d="M8.5 15.5a6 6 0 017 0" />
+                            <circle cx="12" cy="19" r="1.2" fill="currentColor" stroke="none" />
+                        </svg>
+                    </span>
+                @endif
                 <div class="sidebar-brand-text min-w-0 flex-1">
-                    <p class="truncate text-sm font-extrabold tracking-tight text-white">SIMKEU RT/RW Net</p>
+                    <p class="truncate text-sm font-extrabold tracking-tight text-white">{{ $company->name }}</p>
                     <p class="truncate text-[11px] font-medium text-brand-200">Pencatatan Keuangan</p>
                 </div>
 
@@ -227,7 +236,7 @@
             </main>
 
             <footer class="no-print border-t border-slate-200/80 px-4 py-4 text-center text-[11px] text-slate-400 sm:px-6 lg:px-8">
-                &copy; {{ now()->year }} SIMKEU RT/RW Net &middot; Sistem pencatatan keuangan pelanggan internet lingkungan
+                &copy; {{ now()->year }} {{ $company->name }} &middot; Sistem pencatatan keuangan pelanggan internet lingkungan
             </footer>
         </div>
     </div>

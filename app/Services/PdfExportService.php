@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Exports\ExportDefinition;
+use App\Models\Company;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -15,6 +16,7 @@ class PdfExportService
     {
         $pdf = Pdf::loadView('exports.pdf', [
             'definition' => $definition,
+            'company' => Company::current(),
         ])
             ->setPaper('a4', $definition->orientation)
             ->setOption([

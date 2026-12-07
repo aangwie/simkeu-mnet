@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Company;
 use Carbon\Carbon;
 use Illuminate\Support\Carbon as SupportCarbon;
 
@@ -106,5 +107,37 @@ if (! function_exists('percent')) {
     function percent(float|int $part, float|int $total): float
     {
         return $total > 0 ? round(($part / $total) * 100, 1) : 0.0;
+    }
+}
+
+if (! function_exists('company')) {
+    /**
+     * Profil perusahaan aktif (nama, alamat, telepon, logo base64).
+     */
+    function company(): Company
+    {
+        return Company::current();
+    }
+}
+
+if (! function_exists('company_name')) {
+    /**
+     * Nama perusahaan untuk judul halaman & dokumen.
+     */
+    function company_name(): string
+    {
+        $name = company()->name;
+
+        return $name !== '' ? $name : (string) config('app.name', 'SIMKEU RT/RW Net');
+    }
+}
+
+if (! function_exists('company_favicon_url')) {
+    /**
+     * URL favicon dinamis yang mengikuti logo perusahaan.
+     */
+    function company_favicon_url(): string
+    {
+        return route('company.favicon');
     }
 }

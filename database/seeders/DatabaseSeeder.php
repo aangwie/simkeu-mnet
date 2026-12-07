@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\Company;
 use App\Models\Customer;
 use App\Models\Invoice;
 use App\Models\User;
@@ -21,6 +22,7 @@ class DatabaseSeeder extends Seeder
     {
         DB::transaction(function () {
             $admin = $this->createUsers();
+            $this->createCompany();
             $collectors = User::query()->collectors()->get();
             $customers = $this->createCustomers($collectors);
 
@@ -60,6 +62,15 @@ class DatabaseSeeder extends Seeder
 
             $this->createExpenses($admin, $collectors, $expenseService);
         });
+    }
+
+    private function createCompany(): void
+    {
+        Company::store([
+            'name' => 'RT/RW Net Melati Digital',
+            'phone' => '021-5551234',
+            'address' => 'Jl. Melati Raya No. 10, RT 01 / RW 02, Kelurahan Sukamaju, Kecamatan Cilodong, Depok 16415',
+        ]);
     }
 
     private function createUsers(): User

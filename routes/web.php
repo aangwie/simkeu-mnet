@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\CollectorController;
+use App\Http\Controllers\CompanyController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DepositController;
@@ -25,6 +26,14 @@ Route::redirect('/', '/dashboard');
 Route::get('/login', [AuthController::class, 'create'])->name('login');
 Route::post('/login', [AuthController::class, 'store'])->name('login.store');
 Route::post('/logout', [AuthController::class, 'destroy'])->name('logout');
+
+/*
+|--------------------------------------------------------------------------
+| Identitas perusahaan (favicon & logo dipakai juga di halaman login)
+|--------------------------------------------------------------------------
+*/
+Route::get('favicon.ico', [CompanyController::class, 'favicon'])->name('company.favicon');
+Route::get('logo-perusahaan', [CompanyController::class, 'logo'])->name('company.logo');
 
 Route::middleware('auth')->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
@@ -79,6 +88,11 @@ Route::middleware('auth')->group(function () {
         Route::get('petugas/{collector}/ubah', [CollectorController::class, 'edit'])->name('collectors.edit');
         Route::put('petugas/{collector}', [CollectorController::class, 'update'])->name('collectors.update');
         Route::delete('petugas/{collector}', [CollectorController::class, 'destroy'])->name('collectors.destroy');
+
+        // Data perusahaan
+        Route::get('perusahaan', [CompanyController::class, 'index'])->name('company.index');
+        Route::post('perusahaan', [CompanyController::class, 'update'])->name('company.update');
+        Route::delete('perusahaan/logo', [CompanyController::class, 'destroyLogo'])->name('company.logo.destroy');
 
         // Buku kas & laporan kas utama
         Route::get('buku-kas', [LedgerController::class, 'index'])->name('ledger.index');
