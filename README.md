@@ -311,6 +311,60 @@ Markup yang dipakai: `table[data-datatable]`, `tbody[data-datatable-body]`, `inp
 
 ---
 
+## 7d. Proteksi "419 Page Expired"
+
+Aplikasi dirancang agar **419 Page Expired tidak pernah muncul sebagai jalan buntu**.
+Ada empat lapis perlindungan:
+
+### Lapis 1 — Pencegahan (sesi tidak mudah kedaluwarsa)
+
+| Setelan | Nilai | Alasan |
+| --- | --- | --- |
+| `SESSION_LIFETIME` | `480` (8 jam) | Form yang lama terbuka tetap bisa dikirim |
+| `SESSION_EXPIRE_ON_CLOSE` | `false` | Menutup tab tidak langsung menghapus sesi |
+| `SESSION_SECURE_COOKIE` | `null` | Otomatis mengikuti skema; **jangan** `true` saat memakai http |
+| `SESSION_SAME_SITE` | `lax` | Navigasi biasa tidak kehilangan sesi |
+| `SESSION_DOMAIN` | `null` | Cookie mengikuti host yang dipakai |
+
+### Lapis 2 — Keep-alive otomatis
+
+`resources/js/csrf.js` memanggil `GET /csrf-token`:
+
+- setiap **4 menit** selama halaman terbuka,
+- saat tab kembali aktif (`visibilitychange` / `focus`),
+- saat halaman dipulihkan dari bfcache (`pageshow`).
+
+Setiap panggilan **memperpanjang umur sesi** dan mengembalikan token terbaru yang langsung
+diterapkan ke `<meta name="csrf-token">` serta semua `input[name="_token"]`.
+
+### Lapis 3 — Pemulihan otomatis
+
+- **Request AJAX/fetch** yang dijawab `419` → token disegarkan, lalu request **dikirim ulang
+otomatis sekali** (transparan bagi pengguna).
+- **Form biasa** yang kena `419` → input pengguna (tanpa kata sandi) disimpan, lalu diarahkan
+kembali ke halaman form dengan token baru + pesan *“Sesi Anda telah berakhir…”*.
+- **Halaman 419** (`resources/views/errors/419.blade.php`) tampil bila redirect tidak dimungkinkan:
+  desain mandiri (tanpa aset build), hitung mundur 10 detik, tombol *Kembali & Kirim Ulang*.
+
+### Lapis 4 — Diagnosa & pencegahan dini
+
+```bash
+php artisan simkeu:cek            # periksa APP_KEY, driver sesi, cookie, cache, storage, CSRF
+php artisan simkeu:cek --bersihkan # sekaligus hapus sesi kedaluwarsa
+```
+
+Pemeriksaan yang dilakukan: `APP_KEY`, tabel `sessions`, `SESSION_LIFETIME`, cookie `secure`
+vs skema `APP_URL`, `SameSite`, cookie domain, cache store, izin folder, config cache,
+endpoint `/csrf-token`, `post_max_size`/`upload_max_filesize`, dan `APP_URL`.
+
+Bila tabel `sessions`/`cache` hilang, aplikasi menampilkan halaman panduan perbaikan
+(`resources/views/errors/session.blade.php`) — bukan error 500.
+
+> Catatan: `php artisan migrate:fresh` menghapus tabel `sessions` sehingga semua pengguna
+> ter-logout. Setelah menjalankannya, cukup login kembali.
+
+---
+
 ## 8. Aturan Bisnis Penting
 
 1. **Pemisahan kas** — uang tunai petugas tidak dihitung sebagai kas utama sampai setoran diverifikasi.
@@ -377,7 +431,7 @@ Perilaku penting:
 php artisan test
 ```
 
-Test mencakup autentikasi, kontrol akses per role, alur pembayaran tunai/transfer, verifikasi & penolakan setoran, perhitungan honor, validasi nominal pembayaran, pengaturan sistem (simpan token terenkripsi, migrasi, clear cache, symlink, log terminal), pencarian DataTable, ekspor PDF/Excel (semua dataset, filter, dan batasan role), serta profil perusahaan (simpan data, logo base64, batas 500 KB, validasi gambar, hapus logo, dan favicon dinamis), dan pemulihan akun (seeder idempoten, perintah `simkeu:akun`, pesan login, peringatan akun kosong). Test memakai SQLite in-memory (lihat `phpunit.xml`) sehingga tidak mengganggu database MySQL.
+Test mencakup autentikasi, kontrol akses per role, alur pembayaran tunai/transfer, verifikasi & penolakan setoran, perhitungan honor, validasi nominal pembayaran, pengaturan sistem (simpan token terenkripsi, migrasi, clear cache, symlink, log terminal), pencarian DataTable, ekspor PDF/Excel (semua dataset, filter, dan batasan role), serta profil perusahaan (simpan data, logo base64, batas 500 KB, validasi gambar, hapus logo, dan favicon dinamis), pemulihan akun (seeder idempoten, perintah `simkeu:akun`, pesan login, peringatan akun kosong), dan proteksi 419 (endpoint token, redirect dengan input tersimpan, respons AJAX, halaman 419, `@csrf` pada semua form). Test memakai SQLite in-memory (lihat `phpunit.xml`) sehingga tidak mengganggu database MySQL.
 
 ---
 
@@ -402,6 +456,9 @@ Test mencakup autentikasi, kontrol akses per role, alur pembayaran tunai/transfe
 | **Tidak bisa login** | Jalankan `php artisan simkeu:akun --demo` (akun demo dipulihkan, password `password`) |
 | Login selalu kembali ke halaman login | Cek pesan error: “kata sandi salah” vs “akun dinonaktifkan”. Aktifkan dengan `php artisan simkeu:akun --email=... --activate` |
 | Login gagal / error 419 | Hapus cookie situs, atau kosongkan tabel `sessions`; jalankan `php artisan config:clear` |
+| **419 Page Expired** | Sudah ditangani otomatis. Bila masih muncul: `php artisan simkeu:cek` untuk diagnosa |
+| 419 muncul terus setelah deploy | Pastikan `APP_URL` sesuai host yang diakses & `SESSION_SECURE_COOKIE=null` saat http |
+| 419 setelah `migrate:fresh` | Tabel `sessions` baru dibuat — semua sesi lama hilang, cukup login ulang |
 | Tabel `users`/`companies` tidak ditemukan | `php artisan migrate --force` lalu `php artisan simkeu:akun --demo` |
 
 ---

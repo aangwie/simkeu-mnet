@@ -5,6 +5,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="csrf-token-endpoint" content="{{ route('csrf.token') }}">
     <meta name="theme-color" content="#991b1b">
     <link rel="icon" href="{{ company_favicon_url() }}" sizes="any">
     <link rel="apple-touch-icon" href="{{ company_favicon_url() }}">

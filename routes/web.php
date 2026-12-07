@@ -29,6 +29,20 @@ Route::post('/logout', [AuthController::class, 'destroy'])->name('logout');
 
 /*
 |--------------------------------------------------------------------------
+| Penjaga token CSRF (mencegah "419 Page Expired")
+|--------------------------------------------------------------------------
+| Dipanggil berkala oleh JavaScript untuk menyegarkan token sekaligus
+| memperpanjang umur sesi selama halaman masih terbuka.
+| Sengaja publik agar halaman login juga ikut terjaga.
+*/
+Route::get('csrf-token', function () {
+    return response()
+        ->json(['token' => csrf_token()])
+        ->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+})->name('csrf.token');
+
+/*
+|--------------------------------------------------------------------------
 | Identitas perusahaan (favicon & logo dipakai juga di halaman login)
 |--------------------------------------------------------------------------
 */

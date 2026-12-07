@@ -1,4 +1,5 @@
 import './bootstrap';
+import { initCsrfGuard } from './csrf';
 import { initDataTables } from './datatable';
 import { initSettings } from './settings';
 
@@ -8,6 +9,11 @@ import { initSettings } from './settings';
  */
 document.addEventListener('DOMContentLoaded', () => {
     const body = document.body;
+
+    /* ------------------------------------------------------------------ */
+    /* Penjaga sesi & token CSRF (cegah 419 Page Expired)                  */
+    /* ------------------------------------------------------------------ */
+    initCsrfGuard();
 
     /* ------------------------------------------------------------------ */
     /* Sidebar mobile                                                      */

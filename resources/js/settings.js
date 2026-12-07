@@ -7,7 +7,9 @@ export function initSettings() {
     const terminal = document.querySelector('[data-terminal-output]');
     const statusLabel = document.querySelector('[data-terminal-status]');
     const clearButton = document.querySelector('[data-terminal-clear]');
-    const csrf = document.querySelector('meta[name="csrf-token"]')?.content ?? '';
+
+    // Dibaca ulang setiap request agar tidak memakai token basi (penyebab 419).
+    const csrfToken = () => document.querySelector('meta[name="csrf-token"]')?.content ?? '';
 
     /* Tampilkan / sembunyikan token */
     document.querySelectorAll('[data-toggle-password]').forEach((button) => {
@@ -136,7 +138,7 @@ export function initSettings() {
                 const response = await fetch(url, {
                     method: 'POST',
                     headers: {
-                        'X-CSRF-TOKEN': csrf,
+                        'X-CSRF-TOKEN': csrfToken(),
                         'X-Requested-With': 'XMLHttpRequest',
                         Accept: 'application/json',
                     },
@@ -170,13 +172,11 @@ export function initSettings() {
     });
 
     clearButton?.addEventListener('click', async () => {
-        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content ?? '';
-
         try {
             await fetch(clearButton.dataset.terminalClear, {
                 method: 'DELETE',
                 headers: {
-                    'X-CSRF-TOKEN': csrfToken,
+                    'X-CSRF-TOKEN': csrfToken(),
                     'X-Requested-With': 'XMLHttpRequest',
                     Accept: 'application/json',
                 },
