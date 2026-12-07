@@ -108,7 +108,15 @@ class GitService
         if (! $process->successful()) {
             $lines[] = '';
             $lines[] = 'Exit code: '.$process->exitCode();
-            $lines[] = 'Jika gagal karena konflik, selesaikan manual atau commit perubahan lokal terlebih dahulu.';
+
+            $lines[] = match (true) {
+                str_contains($output, 'Could not resolve host') => 'Server tidak dapat menjangkau github.com (DNS/jaringan). Periksa koneksi internet server.',
+                str_contains($output, 'Authentication failed'),
+                str_contains($output, 'could not read Username'),
+                str_contains($output, 'Permission denied') => 'Autentikasi gagal. Periksa kembali token GitHub (butuh izin Contents: Read).',
+                str_contains($output, 'Not possible to fast-forward') => 'Riwayat lokal berbeda dari remote. Lakukan commit atau reset manual sebelum pull.',
+                default => 'Jika gagal karena konflik, selesaikan manual atau commit perubahan lokal terlebih dahulu.',
+            };
         }
 
         return $this->result($process->successful(), $title, $command, implode("\n", $lines));
