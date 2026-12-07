@@ -23,6 +23,15 @@ class DatabaseSeeder extends Seeder
         DB::transaction(function () {
             $admin = $this->createUsers();
             $this->createCompany();
+
+            // Seeder aman dijalankan berulang: data contoh hanya dibuat sekali.
+            if (Customer::query()->exists()) {
+                $this->command?->warn('Data pelanggan sudah ada — seeding data contoh dilewati.');
+                $this->command?->info('Akun login dipastikan aktif: admin@simkeu.test / budi@simkeu.test / sari@simkeu.test (password: password).');
+
+                return;
+            }
+
             $collectors = User::query()->collectors()->get();
             $customers = $this->createCustomers($collectors);
 
@@ -75,39 +84,47 @@ class DatabaseSeeder extends Seeder
 
     private function createUsers(): User
     {
-        $admin = User::create([
-            'name' => 'Admin Bendahara',
-            'email' => 'admin@simkeu.test',
-            'password' => Hash::make('password'),
-            'role' => User::ROLE_ADMIN,
-            'is_active' => true,
-        ]);
+        // updateOrCreate membuat seeder idempoten: dijalankan ulang tidak error
+        // dan akun yang sebelumnya nonaktif otomatis diaktifkan kembali.
+        $admin = User::updateOrCreate(
+            ['email' => 'admin@simkeu.test'],
+            [
+                'name' => 'Admin Bendahara',
+                'password' => Hash::make('password'),
+                'role' => User::ROLE_ADMIN,
+                'is_active' => true,
+            ],
+        );
 
-        User::create([
-            'name' => 'Budi Santoso',
-            'email' => 'budi@simkeu.test',
-            'password' => Hash::make('password'),
-            'role' => User::ROLE_PETUGAS,
-            'commission_type' => 'fixed',
-            'commission_value' => 5000,
-            'fixed_allowance' => 200000,
-            'allowance_notes' => 'BBM Rp 150.000, Kuota internet Rp 50.000',
-            'can_claim_expense' => true,
-            'is_active' => true,
-        ]);
+        User::updateOrCreate(
+            ['email' => 'budi@simkeu.test'],
+            [
+                'name' => 'Budi Santoso',
+                'password' => Hash::make('password'),
+                'role' => User::ROLE_PETUGAS,
+                'commission_type' => 'fixed',
+                'commission_value' => 5000,
+                'fixed_allowance' => 200000,
+                'allowance_notes' => 'BBM Rp 150.000, Kuota internet Rp 50.000',
+                'can_claim_expense' => true,
+                'is_active' => true,
+            ],
+        );
 
-        User::create([
-            'name' => 'Sari Wulandari',
-            'email' => 'sari@simkeu.test',
-            'password' => Hash::make('password'),
-            'role' => User::ROLE_PETUGAS,
-            'commission_type' => 'percentage',
-            'commission_value' => 5,
-            'fixed_allowance' => 150000,
-            'allowance_notes' => 'BBM Rp 100.000, Pulsa Rp 50.000',
-            'can_claim_expense' => false,
-            'is_active' => true,
-        ]);
+        User::updateOrCreate(
+            ['email' => 'sari@simkeu.test'],
+            [
+                'name' => 'Sari Wulandari',
+                'password' => Hash::make('password'),
+                'role' => User::ROLE_PETUGAS,
+                'commission_type' => 'percentage',
+                'commission_value' => 5,
+                'fixed_allowance' => 150000,
+                'allowance_notes' => 'BBM Rp 100.000, Pulsa Rp 50.000',
+                'can_claim_expense' => false,
+                'is_active' => true,
+            ],
+        );
 
         return $admin;
     }

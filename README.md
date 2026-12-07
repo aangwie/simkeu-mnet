@@ -161,6 +161,36 @@ Buka `http://127.0.0.1:8000`.
 
 Seeder membuat 24 pelanggan, tagihan 3 bulan terakhir, pembayaran campuran transfer/tunai, setoran terverifikasi & pending, honor bulan lalu (draft) dan dua bulan lalu (paid), serta beberapa pengeluaran operasional.
 
+### Tidak bisa login? Pulihkan akun
+
+Seeder **idempoten** — aman dijalankan berulang. Cara tercepat memulihkan akses:
+
+```bash
+php artisan simkeu:akun --demo
+```
+
+Perintah tersebut membuat/mengaktifkan kembali 3 akun demo beserta kata sandi `password`,
+**tanpa menghapus** data pelanggan, tagihan, atau transaksi.
+
+Perintah lain yang berguna:
+
+```bash
+php artisan simkeu:akun                     # lihat semua akun + status aktif
+php artisan simkeu:akun --demo              # pulihkan akun demo (password: password)
+php artisan simkeu:akun --email=admin@simkeu.test --password=SandiBaru123 --role=admin --activate
+```
+
+Bila tabel belum ada sama sekali (instalasi baru / setelah pull kode terbaru):
+
+```bash
+php artisan migrate --force
+php artisan simkeu:akun --demo
+```
+
+Halaman login juga menampilkan peringatan **“Belum ada akun di database”** beserta perintah
+pemulihan bila tabel `users` masih kosong, dan membedakan pesan **kata sandi salah** dengan
+**akun dinonaktifkan**.
+
 ---
 
 ## 7. Struktur Folder Penting
@@ -347,7 +377,7 @@ Perilaku penting:
 php artisan test
 ```
 
-Test mencakup autentikasi, kontrol akses per role, alur pembayaran tunai/transfer, verifikasi & penolakan setoran, perhitungan honor, validasi nominal pembayaran, pengaturan sistem (simpan token terenkripsi, migrasi, clear cache, symlink, log terminal), pencarian DataTable, ekspor PDF/Excel (semua dataset, filter, dan batasan role), serta profil perusahaan (simpan data, logo base64, batas 500 KB, validasi gambar, hapus logo, dan favicon dinamis). Test memakai SQLite in-memory (lihat `phpunit.xml`) sehingga tidak mengganggu database MySQL.
+Test mencakup autentikasi, kontrol akses per role, alur pembayaran tunai/transfer, verifikasi & penolakan setoran, perhitungan honor, validasi nominal pembayaran, pengaturan sistem (simpan token terenkripsi, migrasi, clear cache, symlink, log terminal), pencarian DataTable, ekspor PDF/Excel (semua dataset, filter, dan batasan role), serta profil perusahaan (simpan data, logo base64, batas 500 KB, validasi gambar, hapus logo, dan favicon dinamis), dan pemulihan akun (seeder idempoten, perintah `simkeu:akun`, pesan login, peringatan akun kosong). Test memakai SQLite in-memory (lihat `phpunit.xml`) sehingga tidak mengganggu database MySQL.
 
 ---
 
@@ -369,6 +399,10 @@ Test mencakup autentikasi, kontrol akses per role, alur pembayaran tunai/transfe
 | File ekspor menumpuk di `storage/app/exports` | File dihapus otomatis setelah diunduh; hapus manual bila proses terputus |
 | Logo tidak mau diunggah | Pastikan ukuran ≤ 500 KB dan format PNG/JPG/JPEG/WEBP |
 | Favicon tidak berubah | Hard refresh (`Ctrl + F5`); pastikan `public/favicon.ico` tidak ada (agar rute dinamis dipakai) |
+| **Tidak bisa login** | Jalankan `php artisan simkeu:akun --demo` (akun demo dipulihkan, password `password`) |
+| Login selalu kembali ke halaman login | Cek pesan error: “kata sandi salah” vs “akun dinonaktifkan”. Aktifkan dengan `php artisan simkeu:akun --email=... --activate` |
+| Login gagal / error 419 | Hapus cookie situs, atau kosongkan tabel `sessions`; jalankan `php artisan config:clear` |
+| Tabel `users`/`companies` tidak ditemukan | `php artisan migrate --force` lalu `php artisan simkeu:akun --demo` |
 
 ---
 

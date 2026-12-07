@@ -136,7 +136,22 @@
                     </button>
                 </form>
 
-                <div class="mt-8 rounded-2xl border border-dashed border-slate-300 bg-white/70 p-4">
+                @if (empty($hasAccounts))
+                    <div class="mt-6 rounded-2xl border border-brand-200 bg-brand-50 p-4 text-xs text-brand-800">
+                        <p class="flex items-center gap-2 font-bold">
+                            <x-icon name="warning" class="h-4 w-4" /> Belum ada akun di database
+                        </p>
+                        <p class="mt-1.5 leading-relaxed">
+                            Jalankan perintah berikut pada terminal proyek untuk memulihkan akun demo:
+                        </p>
+                        <code class="mt-2 block rounded-lg bg-white px-2.5 py-2 font-mono text-[11px] text-brand-900 ring-1 ring-brand-200">php artisan simkeu:akun --demo</code>
+                        <p class="mt-1.5 text-[11px] text-brand-700">
+                            Bila tabel belum ada, jalankan dulu: <span class="font-mono">php artisan migrate --seed</span>
+                        </p>
+                    </div>
+                @endif
+
+                <div class="mt-6 rounded-2xl border border-dashed border-slate-300 bg-white/70 p-4">
                     <p class="text-[11px] font-bold uppercase tracking-wide text-slate-500">Akun demo (hasil seeder)</p>
                     <div class="mt-2 space-y-1.5 text-xs text-slate-600">
                         <p class="flex items-center justify-between gap-2"><span class="font-semibold">Admin</span><code class="rounded bg-slate-100 px-1.5 py-0.5">admin@simkeu.test / password</code></p>

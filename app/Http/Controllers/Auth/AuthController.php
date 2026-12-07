@@ -3,9 +3,11 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -17,7 +19,22 @@ class AuthController extends Controller
             return redirect()->route('dashboard');
         }
 
-        return view('auth.login');
+        return view('auth.login', [
+            'hasAccounts' => $this->hasAccounts(),
+        ]);
+    }
+
+    /**
+     * Cek apakah sudah ada akun. Bila database belum dimigrasi/seeding,
+     * halaman login tetap tampil (tidak error) dan menampilkan panduan.
+     */
+    private function hasAccounts(): bool
+    {
+        try {
+            return User::query()->exists();
+        } catch (\Throwable) {
+            return false;
+        }
     }
 
     public function store(Request $request): RedirectResponse
@@ -32,8 +49,17 @@ class AuthController extends Controller
         ]);
 
         if (! Auth::attempt($credentials + ['is_active' => true], $request->boolean('remember'))) {
+            // Berikan pesan yang lebih spesifik agar mudah didiagnosis.
+            $user = User::query()->where('email', $credentials['email'])->first();
+
+            if ($user && Hash::check($credentials['password'], $user->password)) {
+                throw ValidationException::withMessages([
+                    'email' => 'Akun Anda sedang dinonaktifkan. Hubungi admin untuk mengaktifkannya kembali.',
+                ]);
+            }
+
             throw ValidationException::withMessages([
-                'email' => 'Email atau kata sandi salah, atau akun sudah tidak aktif.',
+                'email' => 'Email atau kata sandi salah.',
             ]);
         }
 
