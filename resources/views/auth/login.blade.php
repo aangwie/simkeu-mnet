@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="id" class="h-full">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="theme-color" content="#991b1b">
+    <title>Masuk &middot; {{ config('app.name') }}</title>
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+</head>
+
+<body class="h-full bg-slate-100">
+    <div class="flex min-h-screen">
+        {{-- Panel branding --}}
+        <div class="relative hidden w-1/2 overflow-hidden bg-gradient-to-br from-brand-900 via-brand-800 to-brand-950 lg:flex lg:flex-col lg:justify-between">
+            <div class="pointer-events-none absolute inset-0">
+                <div class="absolute -left-24 top-10 h-72 w-72 rounded-full bg-accent-500/20 blur-3xl"></div>
+                <div class="absolute -right-20 bottom-0 h-80 w-80 rounded-full bg-emerald-500/15 blur-3xl"></div>
+                <div class="absolute inset-0 opacity-[0.07]"
+                    style="background-image: radial-gradient(circle at 1px 1px, white 1px, transparent 0); background-size: 28px 28px;"></div>
+            </div>
+
+            <div class="relative p-10 xl:p-14">
+                <div class="flex items-center gap-3">
+                    <span class="grid h-12 w-12 place-items-center rounded-2xl bg-white/10 text-white ring-1 ring-white/20">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                            stroke-linecap="round" class="h-6 w-6">
+                            <path d="M2.5 8.5a15 15 0 0119 0" />
+                            <path d="M5.5 12a10.5 10.5 0 0113 0" />
+                            <path d="M8.5 15.5a6 6 0 017 0" />
+                            <circle cx="12" cy="19" r="1.2" fill="currentColor" stroke="none" />
+                        </svg>
+                    </span>
+                    <div>
+                        <p class="text-sm font-extrabold tracking-tight text-white">SIMKEU RT/RW Net</p>
+                        <p class="text-[11px] font-medium text-brand-200">Sistem Pencatatan Keuangan</p>
+                    </div>
+                </div>
+
+                <h1 class="mt-14 max-w-lg text-3xl font-extrabold leading-tight tracking-tight text-white xl:text-4xl">
+                    Kelola kas RT/RW Net dengan <span class="text-accent-300">transparan</span> dan <span class="text-emerald-300">tanpa selisih</span>.
+                </h1>
+                <p class="mt-4 max-w-md text-sm leading-relaxed text-brand-100/80">
+                    Pantau tagihan pelanggan, pembayaran transfer dan tunai, setoran petugas, honor kolektor, hingga laba bersih dalam satu dashboard.
+                </p>
+
+                <ul class="mt-10 space-y-3 text-sm text-brand-100/90">
+                    @foreach ([
+                        'Kas utama dan kas pegangan petugas terpisah otomatis',
+                        'Honor dihitung dari nota tunai secara real-time',
+                        'Audit selisih setoran per petugas',
+                        'Laporan laba/rugi dan arus kas siap cetak',
+                    ] as $feature)
+                        <li class="flex items-start gap-2.5">
+                            <span class="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-emerald-500/20 text-emerald-300">
+                                <x-icon name="check" class="h-3.5 w-3.5" />
+                            </span>
+                            {{ $feature }}
+                        </li>
+                    @endforeach
+                </ul>
+            </div>
+
+            <div class="relative p-10 text-[11px] text-brand-200/70 xl:p-14">
+                &copy; {{ now()->year }} SIMKEU RT/RW Net. Dibangun untuk pengelola jaringan lingkungan.
+            </div>
+        </div>
+
+        {{-- Form login --}}
+        <div class="flex w-full flex-col justify-center px-5 py-10 sm:px-10 lg:w-1/2 xl:px-20">
+            <div class="mx-auto w-full max-w-md">
+                <div class="mb-8 flex items-center gap-3 lg:hidden">
+                    <span class="grid h-11 w-11 place-items-center rounded-xl bg-brand-600 text-white shadow-lg shadow-brand-600/25">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                            stroke-linecap="round" class="h-6 w-6">
+                            <path d="M2.5 8.5a15 15 0 0119 0" />
+                            <path d="M5.5 12a10.5 10.5 0 0113 0" />
+                            <path d="M8.5 15.5a6 6 0 017 0" />
+                            <circle cx="12" cy="19" r="1.2" fill="currentColor" stroke="none" />
+                        </svg>
+                    </span>
+                    <div>
+                        <p class="text-sm font-extrabold tracking-tight text-slate-900">SIMKEU RT/RW Net</p>
+                        <p class="text-[11px] text-slate-500">Sistem Pencatatan Keuangan</p>
+                    </div>
+                </div>
+
+                <h2 class="text-2xl font-extrabold tracking-tight text-slate-900">Masuk ke akun Anda</h2>
+                <p class="mt-1 text-sm text-slate-500">Gunakan email dan kata sandi yang diberikan admin.</p>
+
+                <div class="mt-6">
+                    <x-alerts />
+                </div>
+
+                <form method="POST" action="{{ route('login.store') }}" class="mt-6 space-y-5">
+                    @csrf
+
+                    <div>
+                        <label for="email" class="label">Email</label>
+                        <input id="email" type="email" name="email" value="{{ old('email') }}" required autofocus
+                            autocomplete="username" placeholder="nama@email.com" class="input @error('email') border-brand-400 @enderror">
+                    </div>
+
+                    <div>
+                        <label for="password" class="label">Kata Sandi</label>
+                        <input id="password" type="password" name="password" required autocomplete="current-password"
+                            placeholder="••••••••" class="input @error('password') border-brand-400 @enderror">
+                    </div>
+
+                    <label class="flex items-center gap-2 text-sm font-medium text-slate-600">
+                        <input type="checkbox" name="remember" value="1"
+                            class="h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500">
+                        Ingat saya di perangkat ini
+                    </label>
+
+                    <button type="submit" class="btn-primary w-full">
+                        <x-icon name="logout" class="h-4 w-4 -scale-x-100" />
+                        Masuk
+                    </button>
+                </form>
+
+                <div class="mt-8 rounded-2xl border border-dashed border-slate-300 bg-white/70 p-4">
+                    <p class="text-[11px] font-bold uppercase tracking-wide text-slate-500">Akun demo (hasil seeder)</p>
+                    <div class="mt-2 space-y-1.5 text-xs text-slate-600">
+                        <p class="flex items-center justify-between gap-2"><span class="font-semibold">Admin</span><code class="rounded bg-slate-100 px-1.5 py-0.5">admin@simkeu.test / password</code></p>
+                        <p class="flex items-center justify-between gap-2"><span class="font-semibold">Petugas</span><code class="rounded bg-slate-100 px-1.5 py-0.5">budi@simkeu.test / password</code></p>
+                        <p class="flex items-center justify-between gap-2"><span class="font-semibold">Petugas</span><code class="rounded bg-slate-100 px-1.5 py-0.5">sari@simkeu.test / password</code></p>
+                    </div>
+                </div>
+
+                <p class="mt-6 text-center text-[11px] text-slate-400">
+                    &copy; {{ now()->year }} SIMKEU RT/RW Net
+                </p>
+            </div>
+        </div>
+    </div>
+</body>
+
+</html>

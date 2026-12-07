@@ -1,0 +1,190 @@
+================================================================================
+DOKUMENTASI SKEMA SISTEM PENCATATAN KEUANGAN RT/RW NET
+================================================================================
+
+1. PEMBAGIAN HAK AKSES (2 ROLE)
+--------------------------------------------------------------------------------
+A. ROLE: ADMIN (Pemilik / Bendahara)
+   - Data Pelanggan & Paket : CRUD penuh, atur tarif paket, tentukan wilayah/blok 
+                              penagihan per petugas.
+   - Input Pembayaran       : Terima transfer langsung (auto/manual verifikasi), 
+                              catat pembayaran tunai langsung.
+   - Manajemen Setoran Kas  : Verifikasi & terima setoran uang tunai dari petugas 
+                              ke kas utama.
+   - Pengaturan Honor       : Set skema komisi (persentase atau nominal tetap per 
+                              nota) & tunjangan tetap/operasional.
+   - Pengeluaran Operasional: Catat biaya bandwidth, listrik, alat jaringan, & 
+                              bayar honor petugas.
+   - Laporan Keuangan       : Laba/rugi bersih, arus kas masuk (transfer vs tunai), 
+                              audit selisih setoran.
+
+B. ROLE: PETUGAS (Kolektor Lapangan)
+   - Data Pelanggan & Paket : Hanya lihat daftar pelanggan di wilayah tugasnya & 
+                              cek status tagihan.
+   - Input Pembayaran       : Input pelunasan tunai dari pelanggan (uang masuk ke 
+                              dompet/kas pegangan petugas).
+   - Manajemen Setoran Kas  : Ajukan setoran tunai ke Admin & pantau saldo kas 
+                              yang masih dipegang.
+   - Pengaturan Honor       : Lihat estimasi honor berjalan, rincian tunjangan, 
+                              dan riwayat pencairan gaji.
+   - Pengeluaran Operasional: Ajukan klaim pengeluaran lapangan (bensin/konsumsi) 
+                              jika diizinkan.
+   - Laporan Keuangan       : Rekap penagihan harian/bulanan pribadi.
+
+
+2. SKEMA ALUR UANG & PERHITUNGAN HONOR
+--------------------------------------------------------------------------------
+Sistem memisahkan tempat penyimpanan uang berdasarkan metode bayar agar tidak 
+terjadi selisih saldo antara uang di tangan petugas dan rekening admin.
+
+[Pelanggan Bayar]
+       |
+       +---> (Transfer ke Rekening Admin) ---> Masuk langsung ke [Kas Utama Admin]
+       |                                       (Petugas TIDAK dapat komisi penarikan)
+       |
+       +---> (Tunai ke Petugas) -------------> Masuk ke [Kas Pegangan Petugas]
+                                                       |
+                                      (Hitung otomatis Honor Penarikan)
+                                                       |
+                                       [Petugas Setor Tunai ke Admin]
+                                                       |
+                                       Admin Klik "Verifikasi Setoran"
+                                                       |
+                                       Saldo pindah ke [Kas Utama Admin]
+
+Rumus Perhitungan Honor & Tunjangan Petugas:
+- Skema A (Nominal Tetap per Nota) : Misal Rp 5.000 per pelanggan tertagih tunai.
+- Skema B (Persentase)             : Misal 5% dari total uang tunai tertagih.
+- Tunjangan                        : Komponen tetap bulanan (BBM, Pulsa, dll).
+
+Total Hak Petugas = (Jumlah Transaksi Tunai x Tarif Komisi) + Total Tunjangan
+
+Catatan Audit:
+Disarankan petugas menyetor 100% uang kotor hasil tagihan ke Admin, lalu Admin 
+mencairkan honor + tunjangan sebagai transaksi pengeluaran terpisah agar pencatatan 
+arus kas bersih dan transparan.
+
+
+3. SKEMA DATABASE (MYSQL / MARIADB)
+--------------------------------------------------------------------------------
+
+A. Tabel: users (Akun & Konfigurasi Honor)
+   - id                  : BIGINT, Primary Key, Auto Increment
+   - name                : VARCHAR(255)
+   - email               : VARCHAR(255), Unique
+   - password            : VARCHAR(255)
+   - role                : ENUM('admin', 'petugas')
+   - commission_type     : ENUM('fixed', 'percentage'), Nullable
+   - commission_value    : DECIMAL(12, 2), Default 0.00
+   - fixed_allowance     : DECIMAL(12, 2), Default 0.00
+   - allowance_notes     : TEXT, Nullable (Contoh: "BBM 100rb, Kuota 50rb")
+   - is_active           : BOOLEAN, Default TRUE
+   - created_at          : TIMESTAMP
+   - updated_at          : TIMESTAMP
+
+B. Tabel: customers (Data Pelanggan)
+   - id                    : BIGINT, Primary Key, Auto Increment
+   - customer_code         : VARCHAR(50), Unique (ID Pelanggan / User PPPoE)
+   - name                  : VARCHAR(255)
+   - phone                 : VARCHAR(20)
+   - address               : TEXT
+   - area                  : VARCHAR(100) (Blok / RT / RW)
+   - assigned_collector_id : BIGINT, Foreign Key -> users.id, Nullable
+   - monthly_fee           : DECIMAL(12, 2)
+   - status                : ENUM('active', 'isolated', 'inactive')
+   - created_at            : TIMESTAMP
+   - updated_at            : TIMESTAMP
+
+C. Tabel: invoices (Tagihan Bulanan)
+   - id              : BIGINT, Primary Key, Auto Increment
+   - invoice_number  : VARCHAR(50), Unique
+   - customer_id     : BIGINT, Foreign Key -> customers.id
+   - billing_period  : DATE (Contoh: 2026-12-01 untuk periode Desember 2026)
+   - amount          : DECIMAL(12, 2)
+   - status          : ENUM('unpaid', 'paid', 'partial')
+   - due_date        : DATE
+   - created_at      : TIMESTAMP
+   - updated_at      : TIMESTAMP
+
+D. Tabel: payments (Pencatatan Uang Masuk)
+   - id                : BIGINT, Primary Key, Auto Increment
+   - invoice_id        : BIGINT, Foreign Key -> invoices.id
+   - collected_by      : BIGINT, Foreign Key -> users.id (Admin atau Petugas)
+   - payment_method    : ENUM('cash_collector', 'transfer_admin', 'cash_admin')
+   - amount_paid       : DECIMAL(12, 2)
+   - commission_earned : DECIMAL(12, 2), Default 0.00
+   - deposit_id        : BIGINT, Foreign Key -> collector_deposits.id, Nullable
+                         (NULL = uang tunai masih dipegang petugas)
+   - proof_image       : VARCHAR(255), Nullable (Bukti transfer)
+   - paid_at           : DATETIME
+   - created_at        : TIMESTAMP
+   - updated_at        : TIMESTAMP
+
+E. Tabel: collector_deposits (Setoran Tunai Petugas ke Admin)
+   - id                : BIGINT, Primary Key, Auto Increment
+   - deposit_code      : VARCHAR(50), Unique
+   - collector_id      : BIGINT, Foreign Key -> users.id
+   - verified_by       : BIGINT, Foreign Key -> users.id, Nullable
+   - total_cash_amount : DECIMAL(12, 2)
+   - status            : ENUM('pending', 'verified', 'rejected')
+   - notes             : TEXT, Nullable
+   - deposited_at      : DATETIME
+   - verified_at       : DATETIME, Nullable
+   - created_at        : TIMESTAMP
+   - updated_at        : TIMESTAMP
+
+F. Tabel: payroll_payouts (Pencairan Honor & Tunjangan)
+   - id                 : BIGINT, Primary Key, Auto Increment
+   - collector_id       : BIGINT, Foreign Key -> users.id
+   - period_month       : VARCHAR(7) (Format: YYYY-MM, contoh: 2026-12)
+   - total_transactions : INT
+   - total_commission   : DECIMAL(12, 2)
+   - allowance_amount   : DECIMAL(12, 2)
+   - bonus_or_deduction : DECIMAL(12, 2), Default 0.00
+   - net_payout         : DECIMAL(12, 2)
+   - status             : ENUM('draft', 'paid')
+   - paid_at            : DATETIME, Nullable
+   - created_at         : TIMESTAMP
+   - updated_at         : TIMESTAMP
+
+G. Tabel: cash_ledger (Buku Besar Kas Utama Admin)
+   - id              : BIGINT, Primary Key, Auto Increment
+   - transaction_date: DATETIME
+   - type            : ENUM('debit', 'credit') (debit = masuk, credit = keluar)
+   - category        : VARCHAR(100) (Misal: 'Tagihan Transfer', 'Setoran Petugas', 
+                       'Honor Petugas', 'Operasional Bandwidth')
+   - reference_id    : BIGINT (ID dari payments, collector_deposits, atau payroll)
+   - amount          : DECIMAL(12, 2)
+   - description     : TEXT
+   - created_by      : BIGINT, Foreign Key -> users.id
+   - created_at      : TIMESTAMP
+
+
+4. CONTOH SKENARIO TRANSAKSI NYATA
+--------------------------------------------------------------------------------
+1. Setting Awal oleh Admin:
+   Admin mengatur akun Petugas Budi:
+   - Tipe Komisi     : fixed (Nominal Tetap) sebesar Rp 5.000 / nota
+   - Tunjangan Tetap : Rp 200.000 / bulan
+
+2. Transaksi Berjalan (Bulan Desember):
+   - Pelanggan A transfer Rp 150.000 langsung ke rekening Admin.
+     Sistem mencatat: payment_method = 'transfer_admin', commission_earned = 0.
+     Saldo Kas Utama Admin langsung bertambah Rp 150.000.
+   - Pelanggan B & C (masing-masing Rp 150.000) membayar tunai ke Budi.
+     Sistem mencatat: payment_method = 'cash_collector', deposit_id = NULL,
+     dan otomatis menyimpan commission_earned = 5.000 di setiap transaksi.
+     Status di Dashboard: Kas Pegangan Budi = Rp 300.000 (belum disetor).
+
+3. Proses Setor Tunai:
+   - Budi menyerahkan uang fisik Rp 300.000 ke Admin dan klik "Ajukan Setoran".
+   - Admin mengecek fisik uang lalu klik "Verifikasi".
+   - Sistem membuat record di tabel collector_deposits, mengisi kolom deposit_id 
+     pada transaksi Pelanggan B & C, mengubah Kas Pegangan Budi menjadi Rp 0, 
+     dan menambah Kas Utama Admin sebesar Rp 300.000.
+
+4. Rekap Honor Akhir Bulan:
+   - Admin membuka menu Rekap Honor, memilih periode Desember untuk Budi.
+   - Sistem otomatis menghitung: 
+     (2 nota x Rp 5.000) + Tunjangan Rp 200.000 = Rp 210.000 siap dicairkan.
+================================================================================
