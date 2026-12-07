@@ -74,7 +74,7 @@ class ReportController extends Controller
 
         $summary = $this->reports->summary($from, $to);
 
-        $ledgers = $query->paginate(20)->withQueryString();
+        $ledgers = $query->get();
 
         $categories = CashLedger::query()->distinct()->orderBy('category')->pluck('category');
 

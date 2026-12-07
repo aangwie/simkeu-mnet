@@ -1,4 +1,5 @@
 import './bootstrap';
+import { initSwalAlerts, confirmDialog, Swal } from './alerts';
 import { initCsrfGuard } from './csrf';
 import { initDataTables } from './datatable';
 import { initSettings } from './settings';
@@ -9,6 +10,11 @@ import { initSettings } from './settings';
  */
 document.addEventListener('DOMContentLoaded', () => {
     const body = document.body;
+
+    /* ------------------------------------------------------------------ */
+    /* Alert & konfirmasi SweetAlert2                                      */
+    /* ------------------------------------------------------------------ */
+    initSwalAlerts();
 
     /* ------------------------------------------------------------------ */
     /* Penjaga sesi & token CSRF (cegah 419 Page Expired)                  */
@@ -114,26 +120,47 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     /* ------------------------------------------------------------------ */
-    /* Konfirmasi aksi berbahaya                                           */
+    /* Panel impor pelanggan                                               */
     /* ------------------------------------------------------------------ */
-    document.querySelectorAll('form[data-confirm]').forEach((form) => {
-        form.addEventListener('submit', (event) => {
-            if (!window.confirm(form.dataset.confirm)) {
-                event.preventDefault();
+    document.querySelectorAll('[data-import-toggle]').forEach((button) => {
+        button.addEventListener('click', () => {
+            const panel = document.getElementById(button.dataset.importToggle);
+
+            if (!panel) {
+                return;
+            }
+
+            panel.classList.toggle('hidden');
+
+            if (!panel.classList.contains('hidden')) {
+                panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                panel.querySelector('input[type="file"]')?.focus({ preventScroll: true });
             }
         });
     });
 
     /* ------------------------------------------------------------------ */
-    /* Flash message auto-hide                                             */
+    /* Konfirmasi aksi berbahaya (SweetAlert2)                             */
     /* ------------------------------------------------------------------ */
-    document.querySelectorAll('[data-flash]').forEach((element) => {
-        setTimeout(() => {
-            element.style.transition = 'opacity .4s ease, transform .4s ease';
-            element.style.opacity = '0';
-            element.style.transform = 'translateY(-8px)';
-            setTimeout(() => element.remove(), 400);
-        }, 6000);
+    document.querySelectorAll('form[data-confirm]').forEach((form) => {
+        form.addEventListener('submit', async (event) => {
+            // Izinkan pengiriman setelah pengguna menyetujui dialog.
+            if (form.dataset.swalConfirmed === 'true') {
+                return;
+            }
+
+            event.preventDefault();
+
+            const submitter = event.submitter;
+            const confirmed = await confirmDialog(form.dataset.confirm);
+
+            if (!confirmed) {
+                return;
+            }
+
+            form.dataset.swalConfirmed = 'true';
+            form.requestSubmit(submitter ?? undefined);
+        });
     });
 
     /* ------------------------------------------------------------------ */
@@ -155,7 +182,10 @@ document.addEventListener('DOMContentLoaded', () => {
             if (totalLabel) totalLabel.textContent = 'Rp ' + total.toLocaleString('id-ID');
             if (countLabel) countLabel.textContent = selected.length + ' transaksi dipilih';
             if (submitButton) submitButton.disabled = selected.length === 0;
-            if (selectAll) selectAll.checked = selected.length === checkboxes.length && checkboxes.length > 0;
+            if (selectAll) {
+                selectAll.checked = selected.length === checkboxes.length && checkboxes.length > 0;
+                selectAll.indeterminate = selected.length > 0 && selected.length < checkboxes.length;
+            }
         };
 
         selectAll?.addEventListener('change', () => {
@@ -168,6 +198,62 @@ document.addEventListener('DOMContentLoaded', () => {
         checkboxes.forEach((checkbox) => checkbox.addEventListener('change', refresh));
         refresh();
     }
+
+    /* ------------------------------------------------------------------ */
+    /* Input nominal rupiah: pemisah ribuan otomatis                       */
+    /* ------------------------------------------------------------------ */
+    document.querySelectorAll('[data-rupiah]').forEach((input) => {
+        const digitCount = (value, position) =>
+            String(value).slice(0, position).replace(/\D+/g, '').length;
+
+        const format = (value) => {
+            const digits = String(value ?? '')
+                .replace(/\D+/g, '')
+                .replace(/^0+(?=\d)/, '');
+
+            return digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+        };
+
+        const caretFromDigitCount = (value, count) => {
+            if (count <= 0) return 0;
+
+            let seen = 0;
+            for (let index = 0; index < value.length; index += 1) {
+                if (/\d/.test(value[index])) {
+                    seen += 1;
+                    if (seen === count) return index + 1;
+                }
+            }
+
+            return value.length;
+        };
+
+        const apply = (keepCaret = false) => {
+            const raw = input.value;
+            const selection = input.selectionStart ?? raw.length;
+            const count = keepCaret ? digitCount(raw, selection) : raw.replace(/\D+/g, '').length;
+
+            input.value = format(raw);
+
+            if (keepCaret) {
+                const caret = caretFromDigitCount(input.value, count);
+                try {
+                    input.setSelectionRange(caret, caret);
+                } catch (error) {
+                    /* Beberapa browser lama tidak mendukung setSelectionRange. */
+                }
+            }
+        };
+
+        apply();
+        input.addEventListener('input', () => apply(true));
+        input.addEventListener('blur', () => apply());
+
+        // Kirim angka murni ke server (tanpa titik pemisah ribuan).
+        input.form?.addEventListener('submit', () => {
+            input.value = input.value.replace(/\D+/g, '');
+        });
+    });
 
     /* ------------------------------------------------------------------ */
     /* DataTable (pencarian instan + autocomplete) & pengaturan sistem      */
@@ -188,7 +274,15 @@ document.addEventListener('DOMContentLoaded', () => {
                     button.textContent = original;
                 }, 1500);
             } catch (error) {
-                window.prompt('Salin manual:', button.dataset.copy);
+                await Swal.fire({
+                    icon: 'info',
+                    title: 'Salin manual',
+                    input: 'text',
+                    inputValue: button.dataset.copy,
+                    confirmButtonText: 'Tutup',
+                    confirmButtonColor: '#dc2626',
+                    didOpen: () => Swal.getInput()?.select(),
+                });
             }
         });
     });

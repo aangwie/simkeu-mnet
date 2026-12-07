@@ -191,4 +191,66 @@ class CashFlowTest extends TestCase
         $this->assertSame(0, CashLedger::count());
         $this->assertSame(0, CollectorDeposit::count());
     }
+
+    public function test_payment_amount_accepts_thousand_separator_format(): void
+    {
+        $this->actingAs($this->admin)->post('/pembayaran', [
+            'invoice_id' => $this->invoice->id,
+            'payment_method' => 'transfer_admin',
+            'amount_paid' => '150.000',
+        ])->assertRedirect(route('invoices.show', $this->invoice));
+
+        $this->assertDatabaseHas('payments', [
+            'invoice_id' => $this->invoice->id,
+            'amount_paid' => 150000,
+        ]);
+        $this->assertSame('paid', $this->invoice->fresh()->status);
+    }
+
+    public function test_payment_can_be_recorded_with_date_only(): void
+    {
+        $this->actingAs($this->admin)->post('/pembayaran', [
+            'invoice_id' => $this->invoice->id,
+            'payment_method' => 'transfer_admin',
+            'amount_paid' => 150000,
+            'paid_at' => '2026-12-01',
+        ])->assertRedirect(route('invoices.show', $this->invoice));
+
+        $payment = Payment::query()->firstOrFail();
+
+        $this->assertSame('2026-12-01', $payment->paid_at->format('Y-m-d'));
+    }
+
+    public function test_collector_deposit_page_lists_unsubmitted_cash_in_a_datatable(): void
+    {
+        app(PaymentService::class)->record($this->invoice, [
+            'payment_method' => 'cash_collector',
+            'amount_paid' => 150000,
+        ], $this->collector);
+
+        $this->actingAs($this->collector)->get('/setoran/baru')
+            ->assertOk()
+            ->assertSee('Transaksi Tunai Belum Disetor')
+            ->assertSee('data-datatable-page-size="10"', false)
+            ->assertSee('data-datatable-search', false)
+            ->assertSee('Pilih semua')
+            ->assertSee('INV-UJI-0001');
+    }
+
+    public function test_cashflow_report_uses_datatable_with_selectable_page_size(): void
+    {
+        app(PaymentService::class)->record($this->invoice, [
+            'payment_method' => 'transfer_admin',
+            'amount_paid' => 150000,
+        ], $this->admin);
+
+        $this->actingAs($this->admin)->get('/laporan/arus-kas')
+            ->assertOk()
+            ->assertSee('Mutasi Arus Kas')
+            ->assertSee('data-datatable-page-size="20"', false)
+            ->assertSee('data-datatable-live="false"', false)
+            ->assertSee('data-datatable-page-size', false)
+            ->assertSee('>100</option>', false)
+            ->assertSee('Tagihan Transfer');
+    }
 }

@@ -5,15 +5,20 @@ namespace App\Http\Controllers;
 use App\Models\Customer;
 use App\Models\User;
 use App\Queries\ListQueries;
+use App\Services\CustomerImportService;
 use App\Services\PaymentService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class CustomerController extends Controller
 {
-    public function __construct(private readonly ListQueries $queries) {}
+    public function __construct(
+        private readonly ListQueries $queries,
+        private readonly CustomerImportService $imports,
+    ) {}
 
     public function index(Request $request): View
     {
@@ -40,6 +45,50 @@ class CustomerController extends Controller
         $collectors = User::query()->collectors()->orderBy('name')->get();
 
         return view('customers.create', compact('collectors'));
+    }
+
+    /**
+     * Unduh template Excel untuk impor pelanggan.
+     */
+    public function template(): BinaryFileResponse
+    {
+        return $this->imports->template();
+    }
+
+    /**
+     * Impor pelanggan dari berkas Excel yang diunggah.
+     */
+    public function import(Request $request): RedirectResponse
+    {
+        $request->validate([
+            'file' => ['required', 'file', 'mimes:xlsx,xls', 'max:5120'],
+        ], [
+            'file.required' => 'Pilih berkas Excel yang akan diimpor.',
+            'file.mimes' => 'Berkas harus berformat .xlsx atau .xls.',
+            'file.max' => 'Ukuran berkas maksimal 5 MB.',
+        ]);
+
+        $result = $this->imports->import($request->file('file'));
+
+        $redirect = redirect()->route('customers.index');
+
+        if ($result['imported'] > 0) {
+            $message = $result['imported'].' pelanggan berhasil diimpor.';
+
+            if ($result['skipped'] > 0) {
+                $message .= ' '.$result['skipped'].' baris dilewati.';
+            }
+
+            $redirect = $redirect->with('success', $message);
+        } elseif ($result['skipped'] === 0) {
+            $redirect = $redirect->with('info', 'Tidak ada data pelanggan yang diimpor.');
+        }
+
+        if ($result['errors'] !== []) {
+            $redirect = $redirect->with('warning', $result['errors']);
+        }
+
+        return $redirect;
     }
 
     public function store(Request $request): RedirectResponse

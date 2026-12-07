@@ -3,6 +3,8 @@
  * Setiap aksi mengirim POST ke route Laravel lalu menampilkan hasilnya
  * pada panel terminal seperti output shell.
  */
+import { confirmDialog } from './alerts';
+
 export function initSettings() {
     const terminal = document.querySelector('[data-terminal-output]');
     const statusLabel = document.querySelector('[data-terminal-status]');
@@ -119,7 +121,7 @@ export function initSettings() {
 
     document.querySelectorAll('[data-system-action]').forEach((button) => {
         button.addEventListener('click', async () => {
-            if (button.dataset.confirm && !window.confirm(button.dataset.confirm)) {
+            if (button.dataset.confirm && !(await confirmDialog(button.dataset.confirm))) {
                 return;
             }
 

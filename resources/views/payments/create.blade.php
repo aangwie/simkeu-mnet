@@ -10,8 +10,8 @@
     </x-page-header>
 
     <div class="grid gap-4 lg:grid-cols-5">
-        {{-- Form pembayaran --}}
-        <div class="lg:order-2 lg:col-span-2">
+        {{-- Form pembayaran. Di layar kecil, form tampil lebih dulu setelah tagihan dipilih. --}}
+        <div class="min-w-0 lg:order-2 lg:col-span-2 {{ $selectedInvoice ? 'order-1' : 'order-2' }}">
             <div class="card lg:sticky lg:top-20">
                 <div class="card-header">
                     <p class="card-title">Formulir Pembayaran</p>
@@ -24,16 +24,16 @@
 
                         <div class="rounded-xl bg-slate-50 p-4">
                             <p class="text-[11px] font-bold uppercase tracking-wide text-slate-500">Tagihan terpilih</p>
-                            <p class="mt-1 text-sm font-extrabold text-slate-900">{{ $selectedInvoice->customer->name }}</p>
-                            <p class="text-xs text-slate-500">{{ $selectedInvoice->invoice_number }} &middot; {{ $selectedInvoice->period_label }}</p>
+                            <p class="mt-1 break-words text-sm font-extrabold text-slate-900">{{ $selectedInvoice->customer->name }}</p>
+                            <p class="break-words text-xs text-slate-500">{{ $selectedInvoice->invoice_number }} &middot; {{ $selectedInvoice->period_label }}</p>
                             <div class="mt-3 grid grid-cols-2 gap-2 text-xs">
-                                <div>
+                                <div class="min-w-0">
                                     <p class="text-slate-500">Total tagihan</p>
-                                    <p class="font-bold text-slate-800">{{ rupiah($selectedInvoice->amount) }}</p>
+                                    <p class="break-words font-bold text-slate-800">{{ rupiah($selectedInvoice->amount) }}</p>
                                 </div>
-                                <div>
+                                <div class="min-w-0">
                                     <p class="text-slate-500">Sisa tagihan</p>
-                                    <p class="font-extrabold text-brand-700">{{ rupiah($selectedInvoice->remaining_amount) }}</p>
+                                    <p class="break-words font-extrabold text-brand-700">{{ rupiah($selectedInvoice->remaining_amount) }}</p>
                                 </div>
                             </div>
                         </div>
@@ -52,14 +52,21 @@
 
                         <div>
                             <label class="label" for="amount_paid">Nominal Dibayar (Rp) <span class="text-brand-600">*</span></label>
-                            <input id="amount_paid" type="number" name="amount_paid" min="1" step="1000" required
-                                value="{{ old('amount_paid', (int) $selectedInvoice->remaining_amount) }}" class="input">
-                            <p class="mt-1 text-[11px] text-slate-500">Maksimal {{ rupiah($selectedInvoice->remaining_amount) }}.</p>
+                            <div class="relative">
+                                <span class="pointer-events-none absolute inset-y-0 left-0 grid w-11 place-items-center text-xs font-bold text-slate-400">Rp</span>
+                                <input id="amount_paid" type="text" name="amount_paid" inputmode="numeric" autocomplete="off"
+                                    value="{{ old('amount_paid', (int) $selectedInvoice->remaining_amount) }}"
+                                    class="input pl-11 font-semibold tabular-nums" data-rupiah required>
+                            </div>
+                            <p class="mt-1 text-[11px] text-slate-500">Tulis angka saja, pemisah ribuan otomatis. Maksimal {{ rupiah($selectedInvoice->remaining_amount) }}.</p>
+                            @error('amount_paid')
+                                <p class="mt-1 text-[11px] font-semibold text-brand-600">{{ $message }}</p>
+                            @enderror
                         </div>
 
                         <div>
-                            <label class="label" for="paid_at">Tanggal & Waktu Bayar</label>
-                            <input id="paid_at" type="datetime-local" name="paid_at" value="{{ old('paid_at', now()->format('Y-m-d\TH:i')) }}" class="input">
+                            <label class="label" for="paid_at">Tanggal Bayar</label>
+                            <input id="paid_at" type="date" name="paid_at" value="{{ old('paid_at', now()->format('Y-m-d')) }}" class="input">
                         </div>
 
                         <div>
@@ -87,24 +94,24 @@
         </div>
 
         {{-- Daftar tagihan --}}
-        <div class="lg:order-1 lg:col-span-3">
+        <div class="min-w-0 lg:order-1 lg:col-span-3 {{ $selectedInvoice ? 'order-2' : 'order-1' }}">
             <div class="card">
-                <div class="card-header">
-                    <div>
+                <div class="card-header flex-col items-stretch gap-3 sm:flex-row sm:items-center">
+                    <div class="min-w-0">
                         <p class="card-title">Tagihan Belum Lunas</p>
                         <p class="mt-0.5 text-xs text-slate-500">{{ $invoices->count() }} tagihan ditampilkan</p>
                     </div>
-                    <form method="GET" class="flex items-center gap-2">
+                    <form method="GET" class="flex w-full flex-wrap items-center gap-2 sm:w-auto">
                         @if ($selectedInvoice)
                             <input type="hidden" name="invoice" value="{{ $selectedInvoice->id }}">
                         @endif
-                        <div class="relative">
+                        <div class="relative min-w-0 flex-1 sm:flex-none">
                             <span class="pointer-events-none absolute inset-y-0 left-0 grid w-9 place-items-center text-slate-400">
                                 <x-icon name="search" class="h-4 w-4" />
                             </span>
-                            <input name="q" value="{{ request('q') }}" placeholder="Cari pelanggan..." class="input input-sm w-44 pl-9 sm:w-56">
+                            <input name="q" value="{{ request('q') }}" placeholder="Cari pelanggan..." class="input input-sm w-full pl-9 sm:w-56">
                         </div>
-                        <button type="submit" class="btn-outline btn-sm">Cari</button>
+                        <button type="submit" class="btn-outline btn-sm shrink-0">Cari</button>
                     </form>
                 </div>
 
@@ -112,7 +119,7 @@
                     @forelse ($invoices as $invoice)
                         @php $isSelected = $selectedInvoice && $selectedInvoice->id === $invoice->id; @endphp
                         <a href="{{ route('payments.create', ['invoice' => $invoice->id, 'q' => request('q')]) }}"
-                            class="flex items-center gap-3 px-5 py-3 transition {{ $isSelected ? 'bg-brand-50/70 ring-1 ring-inset ring-brand-200' : 'hover:bg-slate-50' }}">
+                            class="flex items-center gap-2.5 px-4 py-3 transition sm:gap-3 sm:px-5 {{ $isSelected ? 'bg-brand-50/70 ring-1 ring-inset ring-brand-200' : 'hover:bg-slate-50' }}">
                             <x-avatar :name="$invoice->customer->name" size="sm" :color="$isSelected ? 'brand' : 'slate'" />
                             <div class="min-w-0 flex-1">
                                 <p class="truncate text-sm font-bold text-slate-800">{{ $invoice->customer->name }}</p>
@@ -120,15 +127,15 @@
                                     {{ $invoice->invoice_number }} &middot; {{ $invoice->period_label }} &middot; JT {{ tanggal_id($invoice->due_date) }}
                                 </p>
                             </div>
-                            <div class="text-right">
-                                <p class="text-sm font-extrabold text-brand-700">{{ rupiah($invoice->remaining_amount) }}</p>
+                            <div class="shrink-0 text-right">
+                                <p class="whitespace-nowrap text-sm font-extrabold text-brand-700">{{ rupiah($invoice->remaining_amount) }}</p>
                                 @if ($invoice->is_overdue)
                                     <x-badge color="red" class="mt-1">Terlambat</x-badge>
                                 @else
                                     <x-badge color="orange" class="mt-1">Belum bayar</x-badge>
                                 @endif
                             </div>
-                            <x-icon name="chevron-right" class="h-4 w-4 shrink-0 text-slate-300" />
+                            <x-icon name="chevron-right" class="hidden h-4 w-4 shrink-0 text-slate-300 sm:block" />
                         </a>
                     @empty
                         <x-empty title="Tidak ada tagihan" message="Semua tagihan sudah lunas atau tidak ada yang cocok dengan pencarian." icon="check" />

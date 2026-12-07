@@ -6,13 +6,15 @@
  * - Autocomplete saran dari data yang ada saat mengetik.
  * - Live search ke server (debounce) sehingga hasil lintas halaman ikut tampil.
  * - Penanda jumlah baris dan status pemuatan.
+ * - Pemotongan data sisi klien dengan pemilih ukuran halaman (10/20/50/100).
  *
  * Markup yang dibutuhkan:
  *   <input data-datatable-search>          (opsional: di dalam [data-datatable-search-wrap])
  *   <div data-datatable-suggestions></div> (opsional, di dalam wrap yang sama)
- *   <table data-datatable>
+ *   <table data-datatable data-datatable-page-size="20">
  *     <tbody data-datatable-body> ... </tbody>
  *   </table>
+ *   <select data-datatable-page-size> ... </select> (opsional, di kartu yang sama)
  *   <div data-datatable-pagination> ... </div>
  *   <span data-datatable-count></span>
  *   <span data-datatable-loading></span>
@@ -37,12 +39,21 @@ class DataTable {
         this.loadingLabel = document.querySelector('[data-datatable-loading]');
 
         this.liveUrl = table.dataset.datatableUrl || window.location.pathname;
-        this.live = table.dataset.datatableLive !== 'false';
+        // Pemilih ukuran halaman boleh berada di toolbar kartu yang sama.
+        this.pageSizeSelect = table.closest('.card')?.querySelector('[data-datatable-page-size]') ?? null;
+        this.pageSize = Number.parseInt(
+            table.dataset.datatablePageSize || this.pageSizeSelect?.value || '',
+            10,
+        );
+        this.clientPagination = Number.isFinite(this.pageSize) && this.pageSize > 0;
+        this.live = table.dataset.datatableLive !== 'false' && !this.clientPagination;
+        this.currentPage = 1;
         this.timer = null;
         this.controller = null;
         this.activeSuggestion = -1;
         this.lastRequested = null;
         this.rows = [];
+        this.matchedRows = [];
 
         if (!this.body) {
             return;
@@ -51,7 +62,14 @@ class DataTable {
         this.collectRows();
         this.bindSearch();
         this.bindSuggestions();
-        this.updateCount();
+        this.bindClientPagination();
+        this.bindPageSize();
+
+        if (this.clientPagination) {
+            this.applyFilter(this.searchInput?.value.trim() ?? '');
+        } else {
+            this.updateCount();
+        }
     }
 
     resolveSearchInput() {
@@ -166,6 +184,17 @@ class DataTable {
 
     applyFilter(query) {
         const keyword = query.toLowerCase();
+
+        this.matchedRows = this.rows.filter(
+            (row) => keyword === '' || (row.dataset.search || '').includes(keyword),
+        );
+
+        if (this.clientPagination) {
+            this.currentPage = 1;
+            this.renderPage();
+            return;
+        }
+
         let visible = 0;
 
         this.rows.forEach((row) => {
@@ -178,6 +207,136 @@ class DataTable {
 
         this.toggleEmptyState(visible === 0 && this.rows.length > 0);
         this.updateCount(visible);
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* Pemotongan data (client-side pagination)                            */
+    /* ------------------------------------------------------------------ */
+    bindClientPagination() {
+        if (!this.clientPagination || !this.pagination) {
+            return;
+        }
+
+        this.pagination.addEventListener('click', (event) => {
+            const trigger = event.target.closest('[data-datatable-page]');
+
+            if (!trigger || trigger.disabled) {
+                return;
+            }
+
+            const page = Number.parseInt(trigger.dataset.datatablePage, 10);
+
+            if (!Number.isFinite(page)) {
+                return;
+            }
+
+            this.currentPage = page;
+            this.renderPage();
+        });
+    }
+
+    /**
+     * Pemilih jumlah baris per halaman (10/20/50/100). Hanya berlaku untuk
+     * tabel dengan pemotongan data sisi klien.
+     */
+    bindPageSize() {
+        if (!this.pageSizeSelect) {
+            return;
+        }
+
+        this.pageSizeSelect.value = String(this.pageSize);
+
+        this.pageSizeSelect.addEventListener('change', () => {
+            const size = Number.parseInt(this.pageSizeSelect.value, 10);
+
+            if (!Number.isFinite(size) || size <= 0) {
+                return;
+            }
+
+            this.pageSize = size;
+            this.currentPage = 1;
+
+            if (this.clientPagination) {
+                this.renderPage();
+            }
+        });
+    }
+
+    renderPage() {
+        const total = this.matchedRows.length;
+        const lastPage = Math.max(1, Math.ceil(total / this.pageSize));
+
+        this.currentPage = Math.min(Math.max(1, this.currentPage), lastPage);
+
+        const startIndex = (this.currentPage - 1) * this.pageSize;
+        const endIndex = Math.min(startIndex + this.pageSize, total);
+
+        this.rows.forEach((row) => row.classList.add('hidden'));
+        this.matchedRows.slice(startIndex, endIndex).forEach((row) => row.classList.remove('hidden'));
+
+        this.toggleEmptyState(total === 0 && this.rows.length > 0);
+
+        if (this.countLabel) {
+            this.countLabel.textContent = total === 0
+                ? 'Tidak ada data'
+                : `Menampilkan ${startIndex + 1}\u2013${endIndex} dari ${total} baris`;
+        }
+
+        this.renderClientPagination(total, lastPage);
+    }
+
+    renderClientPagination(total, lastPage) {
+        if (!this.pagination) {
+            return;
+        }
+
+        if (lastPage <= 1) {
+            this.pagination.innerHTML = '';
+
+            return;
+        }
+
+        const start = (this.currentPage - 1) * this.pageSize + 1;
+        const end = Math.min(this.currentPage * this.pageSize, total);
+        const firstNumber = Math.max(1, Math.min(this.currentPage - 2, lastPage - 4));
+        const lastNumber = Math.min(lastPage, firstNumber + 4);
+
+        const previousIcon = '<svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" /></svg>';
+        const nextIcon = '<svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" /></svg>';
+
+        let numbers = '';
+        for (let page = firstNumber; page <= lastNumber; page += 1) {
+            numbers += page === this.currentPage
+                ? `<span aria-current="page" class="grid h-9 min-w-9 place-items-center rounded-lg bg-brand-600 px-2 text-xs font-extrabold text-white shadow-sm shadow-brand-600/25">${page}</span>`
+                : `<button type="button" data-datatable-page="${page}"
+                    class="grid h-9 min-w-9 place-items-center rounded-lg border border-slate-200 px-2 text-xs font-bold text-slate-600 transition hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700">${page}</button>`;
+        }
+
+        const previous = this.currentPage > 1
+            ? `<button type="button" data-datatable-page="${this.currentPage - 1}"
+                class="grid h-9 w-9 place-items-center rounded-lg border border-slate-200 text-slate-600 transition hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700" aria-label="Halaman sebelumnya">${previousIcon}</button>`
+            : `<span class="grid h-9 w-9 cursor-not-allowed place-items-center rounded-lg border border-slate-200 text-slate-300" aria-disabled="true">${previousIcon}</span>`;
+
+        const next = this.currentPage < lastPage
+            ? `<button type="button" data-datatable-page="${this.currentPage + 1}"
+                class="grid h-9 w-9 place-items-center rounded-lg border border-slate-200 text-slate-600 transition hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700" aria-label="Halaman berikutnya">${nextIcon}</button>`
+            : `<span class="grid h-9 w-9 cursor-not-allowed place-items-center rounded-lg border border-slate-200 text-slate-300" aria-disabled="true">${nextIcon}</span>`;
+
+        this.pagination.innerHTML = `
+            <nav role="navigation" aria-label="Navigasi halaman"
+                class="flex flex-col items-center justify-between gap-3 border-t border-slate-100 px-4 py-3 sm:flex-row">
+                <p class="text-xs text-slate-500">
+                    Menampilkan <span class="font-bold text-slate-700">${start}</span>
+                    &ndash; <span class="font-bold text-slate-700">${end}</span>
+                    dari <span class="font-bold text-slate-700">${total}</span> data
+                </p>
+                <div class="flex items-center gap-1">
+                    ${previous}
+                    <div class="hidden items-center gap-1 sm:flex">${numbers}</div>
+                    <span class="text-xs font-bold text-slate-500 sm:hidden">${this.currentPage} / ${lastPage}</span>
+                    ${next}
+                </div>
+            </nav>`;
     }
 
     toggleEmptyState(show) {
@@ -237,15 +396,12 @@ class DataTable {
         const pool = new Map();
 
         this.rows.forEach((row) => {
-            const cell = row.querySelector('td');
-
-            if (!cell) {
-                return;
-            }
-
-            // Prioritaskan tautan/paragraf (nama, kode) agar tidak menangkap inisial avatar.
-            const node = cell.querySelector('a, p') || cell;
-            const label = (node.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 70);
+            // Prioritaskan label khusus, lalu tautan/paragraf (nama, kode) agar
+            // tidak menangkap inisial avatar atau kolom checkbox.
+            const node = row.querySelector('[data-datatable-label]')
+                || row.querySelector('td a, td p')
+                || row.querySelector('td');
+            const label = (node?.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 70);
 
             if (label.length > 1) {
                 pool.set(label.toLowerCase(), label);

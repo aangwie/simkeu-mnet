@@ -130,7 +130,7 @@ return [
         'invoice_id' => 'tagihan',
         'payment_method' => 'metode pembayaran',
         'amount_paid' => 'nominal pembayaran',
-        'paid_at' => 'waktu pembayaran',
+        'paid_at' => 'tanggal pembayaran',
         'proof' => 'bukti pembayaran',
         'payment_ids' => 'transaksi setoran',
         'payment_ids.*' => 'transaksi setoran',

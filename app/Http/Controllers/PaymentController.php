@@ -90,6 +90,12 @@ class PaymentController extends Controller
     {
         $user = $request->user();
 
+        // Nominal dikirim dalam format rupiah (mis. "150.000"). Ambil angkanya saja
+        // agar input teks tetap valid di semua browser tanpa validasi bawaan number.
+        $request->merge([
+            'amount_paid' => preg_replace('/\D+/', '', (string) $request->input('amount_paid', '')),
+        ]);
+
         $allowedMethods = $user->isAdmin()
             ? ['transfer_admin', 'cash_admin']
             : ['cash_collector'];
@@ -108,6 +114,12 @@ class PaymentController extends Controller
             'proof.image' => 'Bukti transfer harus berupa gambar.',
             'proof.max' => 'Ukuran bukti transfer maksimal 2 MB.',
         ]);
+
+        // Form hanya meminta tanggal. Simpan jam pencatatan saat ini agar urutan
+        // transaksi dalam satu hari tetap akurat dan tidak tampil sebagai 00:00.
+        if (! empty($data['paid_at']) && ! str_contains($data['paid_at'], ':')) {
+            $data['paid_at'] .= ' '.now()->format('H:i:s');
+        }
 
         $invoice = Invoice::query()->with('customer')->findOrFail($data['invoice_id']);
 

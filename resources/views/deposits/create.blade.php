@@ -20,46 +20,92 @@
             @csrf
 
             <div class="grid gap-4 lg:grid-cols-3">
-                <div class="card overflow-hidden lg:col-span-2">
-                    <div class="card-header">
-                        <div>
-                            <p class="card-title">Transaksi Tunai Belum Disetor</p>
-                            <p class="mt-0.5 text-xs text-slate-500">Centang transaksi yang uang fisiknya Anda serahkan ke admin.</p>
-                        </div>
-                        <label class="flex items-center gap-2 text-xs font-bold text-slate-600">
-                            <input type="checkbox" data-select-all class="h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500">
-                            Pilih semua
-                        </label>
-                    </div>
+                <div class="min-w-0 lg:col-span-2">
+                    <div class="card overflow-hidden">
+                        <div class="card-header flex-col items-stretch gap-3 sm:flex-row sm:items-center">
+                            <div class="min-w-0">
+                                <p class="card-title">Transaksi Tunai Belum Disetor</p>
+                                <p class="mt-0.5 text-[11px] text-slate-500">Centang transaksi yang uang fisiknya Anda serahkan ke admin.</p>
+                            </div>
 
-                    <div class="max-h-[60vh] divide-y divide-slate-100 overflow-y-auto">
-                        @foreach ($payments as $payment)
-                            <label class="flex cursor-pointer items-center gap-3 px-5 py-3 transition hover:bg-slate-50">
-                                <input type="checkbox" name="payment_ids[]" value="{{ $payment->id }}" data-amount="{{ (float) $payment->amount_paid }}"
-                                    class="h-4 w-4 shrink-0 rounded border-slate-300 text-brand-600 focus:ring-brand-500">
-                                <div class="min-w-0 flex-1">
-                                    <p class="truncate text-sm font-bold text-slate-800">{{ $payment->invoice->customer->name }}</p>
-                                    <p class="truncate text-[11px] text-slate-500">
-                                        {{ $payment->invoice->invoice_number }} &middot; {{ tanggal_id($payment->paid_at, true) }}
-                                    </p>
+                            <div class="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+                                <div class="relative w-full sm:w-60" data-datatable-search-wrap>
+                                    <span class="pointer-events-none absolute inset-y-0 left-0 grid w-9 place-items-center text-slate-400">
+                                        <x-icon name="search" class="h-4 w-4" />
+                                    </span>
+                                    <input id="deposit-payment-search" type="text" data-datatable-search
+                                        placeholder="Cari pelanggan / tagihan..." autocomplete="off" spellcheck="false"
+                                        inputmode="search" aria-label="Cari transaksi tunai"
+                                        class="input input-sm pl-9 pr-9">
+                                    <button type="button" data-datatable-clear
+                                        class="absolute inset-y-0 right-0 hidden w-9 place-items-center text-slate-400 transition hover:text-brand-600"
+                                        aria-label="Hapus pencarian">
+                                        <x-icon name="x" class="h-4 w-4" />
+                                    </button>
+                                    <div data-datatable-suggestions
+                                        class="absolute left-0 right-0 top-full z-30 mt-1 hidden max-h-64 overflow-y-auto rounded-xl border border-slate-200 bg-white py-1 shadow-xl shadow-slate-900/10"></div>
                                 </div>
-                                <div class="text-right">
-                                    <p class="text-sm font-extrabold text-slate-800">{{ rupiah($payment->amount_paid) }}</p>
-                                    <p class="text-[11px] text-accent-600">Komisi {{ rupiah($payment->commission_earned) }}</p>
-                                </div>
-                            </label>
-                        @endforeach
+
+                                <label class="flex shrink-0 cursor-pointer items-center gap-2 text-xs font-bold text-slate-600">
+                                    <input type="checkbox" data-select-all
+                                        class="h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500">
+                                    Pilih semua <span class="font-semibold text-slate-400">({{ $payments->count() }})</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="overflow-x-auto">
+                            <table class="w-full min-w-[760px]" data-datatable data-datatable-live="false"
+                                data-datatable-page-size="10" data-search="#deposit-payment-search">
+                                <thead class="bg-slate-50/80">
+                                    <tr>
+                                        <th class="table-th w-10"><span class="sr-only">Pilih</span></th>
+                                        <th class="table-th">Tanggal Bayar</th>
+                                        <th class="table-th">Pelanggan</th>
+                                        <th class="table-th">Tagihan</th>
+                                        <th class="table-th text-right">Nominal</th>
+                                        <th class="table-th text-right">Komisi</th>
+                                    </tr>
+                                </thead>
+                                <tbody data-datatable-body>
+                                    @foreach ($payments as $payment)
+                                        <tr class="table-row">
+                                            <td class="table-td align-top">
+                                                <input type="checkbox" name="payment_ids[]" value="{{ $payment->id }}"
+                                                    data-amount="{{ (float) $payment->amount_paid }}"
+                                                    @checked(in_array($payment->id, old('payment_ids', [])))
+                                                    class="h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500"
+                                                    aria-label="Pilih transaksi {{ $payment->invoice->invoice_number }}">
+                                            </td>
+                                            <td class="table-td">
+                                                <p class="whitespace-nowrap text-xs font-bold text-slate-800">{{ tanggal_id($payment->paid_at) }}</p>
+                                                <p class="text-[11px] text-slate-500">{{ $payment->paid_at->format('H:i') }} WIB</p>
+                                            </td>
+                                            <td class="table-td">
+                                                <p class="truncate text-sm font-bold text-slate-800" data-datatable-label>{{ $payment->invoice->customer->name }}</p>
+                                                <p class="truncate text-[11px] text-slate-500">{{ $payment->invoice->customer->customer_code }}</p>
+                                            </td>
+                                            <td class="table-td text-xs font-semibold text-slate-700">{{ $payment->invoice->invoice_number }}</td>
+                                            <td class="table-td text-right font-extrabold text-slate-800">{{ rupiah($payment->amount_paid) }}</td>
+                                            <td class="table-td text-right text-xs font-semibold text-accent-700">{{ rupiah($payment->commission_earned) }}</td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div data-datatable-pagination></div>
                     </div>
                 </div>
 
-                <div class="space-y-4">
-                    <div class="card">
+                <div class="min-w-0 space-y-4">
+                    <div class="card lg:sticky lg:top-20">
                         <div class="card-header">
                             <p class="card-title">Ringkasan Setoran</p>
                         </div>
                         <div class="card-body space-y-4">
                             <div class="rounded-xl bg-gradient-to-br from-brand-600 to-brand-800 p-4 text-white">
-                                <p class="text-[11px] font-bold uppercase tracking-wider text-brand-100">Total disetor</p>
+                                <p class="text-[11px] font-bold uppercase tracking-wider text-brand-100">Total dipilih</p>
                                 <p class="mt-1 text-2xl font-extrabold" data-deposit-total>Rp 0</p>
                                 <p class="mt-0.5 text-[11px] text-brand-100/80" data-deposit-count>0 transaksi dipilih</p>
                             </div>

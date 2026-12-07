@@ -70,6 +70,8 @@ Route::middleware('auth')->group(function () {
         // Pelanggan
         Route::get('pelanggan/tambah', [CustomerController::class, 'create'])->name('customers.create');
         Route::post('pelanggan', [CustomerController::class, 'store'])->name('customers.store');
+        Route::get('pelanggan/impor/template', [CustomerController::class, 'template'])->name('customers.import.template');
+        Route::post('pelanggan/impor', [CustomerController::class, 'import'])->name('customers.import');
         Route::get('pelanggan/{customer}/ubah', [CustomerController::class, 'edit'])->name('customers.edit');
         Route::put('pelanggan/{customer}', [CustomerController::class, 'update'])->name('customers.update');
         Route::delete('pelanggan/{customer}', [CustomerController::class, 'destroy'])->name('customers.destroy');

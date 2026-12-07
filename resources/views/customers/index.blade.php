@@ -7,12 +7,47 @@
         <x-slot:actions>
             <x-export-menu dataset="customers" />
             @if (auth()->user()->isAdmin())
+                <button type="button" data-import-toggle="customer-import-panel" class="btn-outline btn-sm">
+                    <x-icon name="upload" class="h-4 w-4" /> <span class="hidden sm:inline">Impor Pelanggan</span><span class="sm:hidden">Impor</span>
+                </button>
                 <a href="{{ route('customers.create') }}" class="btn-primary btn-sm">
                     <x-icon name="plus" class="h-4 w-4" /> Tambah Pelanggan
                 </a>
             @endif
         </x-slot:actions>
     </x-page-header>
+
+    @if (auth()->user()->isAdmin())
+        <div id="customer-import-panel" class="card mb-4 {{ $errors->has('file') ? '' : 'hidden' }}">
+            <div class="card-header flex-col items-stretch gap-3 sm:flex-row sm:items-center">
+                <div class="min-w-0">
+                    <p class="card-title">Impor Data Pelanggan</p>
+                    <p class="mt-0.5 text-[11px] text-slate-500">Unggah berkas Excel sesuai template. Baris yang tidak valid akan dilewati dan dilaporkan.</p>
+                </div>
+                <a href="{{ route('customers.import.template') }}" class="btn-outline btn-sm shrink-0">
+                    <x-icon name="download" class="h-4 w-4" /> Unduh Template .xlsx
+                </a>
+            </div>
+
+            <form method="POST" action="{{ route('customers.import') }}" enctype="multipart/form-data" class="card-body space-y-3">
+                @csrf
+                <div class="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
+                    <div>
+                        <label class="label" for="import_file">Berkas Excel</label>
+                        <input id="import_file" name="file" type="file" required accept=".xlsx,.xls"
+                            class="input cursor-pointer file:mr-3 file:rounded-lg file:border-0 file:bg-brand-50 file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-brand-700 hover:file:bg-brand-100">
+                    </div>
+                    <button type="submit" class="btn-primary btn-sm">
+                        <x-icon name="upload" class="h-4 w-4" /> Impor Sekarang
+                    </button>
+                </div>
+                <p class="text-[11px] text-slate-500">
+                    Kolom: Nama Pelanggan, Kode Pelanggan, No. Telepon, Alamat, Wilayah, Biaya Bulanan, Status, Email Petugas.
+                    Kode kosong akan dibuat otomatis. Ukuran maksimal 5 MB.
+                </p>
+            </form>
+        </div>
+    @endif
 
     <div class="card mb-4">
         <form method="GET" class="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-5">

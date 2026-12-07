@@ -128,7 +128,7 @@
     .input,
     .select,
     .input-sm {
-        @apply block w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-800 shadow-sm transition placeholder:text-slate-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20;
+        @apply block w-full min-w-0 max-w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-800 shadow-sm transition placeholder:text-slate-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20;
     }
 
     .select {
@@ -137,6 +137,15 @@
 
     .input-sm {
         @apply rounded-lg px-3 py-2 text-xs;
+    }
+
+    /* Cegah iOS Safari melakukan zoom otomatis saat input difokuskan. */
+    @media (max-width: 639px) {
+        .input,
+        .select,
+        .input-sm {
+            font-size: 16px;
+        }
     }
 
     .table-th {
@@ -273,3 +282,32 @@
         margin: 0 !important;
     }
 }
+
+/* Penyesuaian tampilan SweetAlert2 agar menyatu dengan tema aplikasi. */
+.swal2-popup.swal2-popup {
+    border-radius: 1rem;
+    font-family: inherit;
+}
+
+.swal2-popup.swal2-popup .swal2-title {
+    font-size: 1.15rem;
+    font-weight: 800;
+}
+
+.swal2-popup.swal2-popup .swal2-html-container {
+    font-size: 0.875rem;
+    line-height: 1.6;
+}
+
+.swal2-popup.swal2-popup .swal2-actions {
+    gap: 0.5rem;
+}
+
+.swal2-popup.swal2-popup .swal2-styled.swal2-confirm,
+.swal2-popup.swal2-popup .swal2-styled.swal2-cancel {
+    border-radius: 0.6rem;
+    padding: 0.55rem 1.1rem;
+    font-size: 0.8rem;
+    font-weight: 700;
+}
+

@@ -66,10 +66,23 @@
     <div class="card overflow-hidden">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-3">
             <p class="text-xs font-bold text-slate-600">Mutasi Arus Kas</p>
-            <x-datatable-status />
+            <div class="flex items-center gap-3">
+                <label class="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500">
+                    Tampilkan
+                    <select data-datatable-page-size
+                        class="select h-8 w-auto min-w-[4.5rem] py-1 pr-8 text-xs font-bold text-slate-700"
+                        aria-label="Jumlah baris per halaman">
+                        @foreach ([10, 20, 50, 100] as $size)
+                            <option value="{{ $size }}" @selected($size === 20)>{{ $size }}</option>
+                        @endforeach
+                    </select>
+                    baris
+                </label>
+                <x-datatable-status />
+            </div>
         </div>
         <div class="overflow-x-auto">
-            <table class="w-full min-w-[760px]" data-datatable>
+            <table class="w-full min-w-[760px]" data-datatable data-datatable-live="false" data-datatable-page-size="20">
                 <thead class="bg-slate-50/80">
                     <tr>
                         <th class="table-th">Tanggal</th>
@@ -104,8 +117,6 @@
                 </tbody>
             </table>
         </div>
-        <div data-datatable-pagination>
-            {{ $ledgers->links() }}
-        </div>
+        <div data-datatable-pagination></div>
     </div>
 @endsection
