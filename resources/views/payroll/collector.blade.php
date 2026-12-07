@@ -5,6 +5,7 @@
 @section('content')
     <x-page-header title="Honor Saya" :subtitle="'Estimasi honor dan riwayat pencairan periode ' . periode_id($period . '-01')" icon="banknotes">
         <x-slot:actions>
+            <x-export-menu dataset="payrolls" />
             <form method="GET" class="flex items-center gap-2">
                 <input type="month" name="period" value="{{ $period }}" class="input input-sm w-40" onchange="this.form.submit()">
             </form>

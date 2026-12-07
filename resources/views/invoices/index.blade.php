@@ -5,6 +5,7 @@
 @section('content')
     <x-page-header title="Tagihan Bulanan" subtitle="Kelola tagihan pelanggan per periode penagihan" icon="document">
         <x-slot:actions>
+            <x-export-menu dataset="invoices" />
             @if (auth()->user()->isAdmin())
                 <a href="{{ route('invoices.create') }}" class="btn-outline btn-sm">
                     <x-icon name="plus" class="h-4 w-4" /> Tagihan Manual

@@ -6,6 +6,7 @@ use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DepositController;
 use App\Http\Controllers\ExpenseController;
+use App\Http\Controllers\ExportController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\LedgerController;
 use App\Http\Controllers\PaymentController;
@@ -27,6 +28,15 @@ Route::post('/logout', [AuthController::class, 'destroy'])->name('logout');
 
 Route::middleware('auth')->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+
+    /*
+    |----------------------------------------------------------------------
+    | Ekspor PDF & Excel (filter mengikuti query string halaman asal)
+    |----------------------------------------------------------------------
+    */
+    Route::get('ekspor/{dataset}/{format}', [ExportController::class, 'download'])
+        ->where('format', 'pdf|xlsx')
+        ->name('exports.download');
 
     /*
     |----------------------------------------------------------------------

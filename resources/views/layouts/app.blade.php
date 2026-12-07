@@ -63,19 +63,28 @@
 @endphp
 
 <body class="min-h-full">
-    <div class="min-h-screen lg:pl-72">
+    <script>
+        // Terapkan status sidebar sebelum render agar tidak berkedip.
+        try {
+            if (localStorage.getItem('simkeu-sidebar') === 'collapsed') {
+                document.documentElement.classList.add('sidebar-collapsed');
+            }
+        } catch (error) {}
+    </script>
+
+    <div class="app-shell min-h-screen">
         {{-- Overlay sidebar mobile --}}
         <div id="sidebar-overlay" class="fixed inset-0 z-40 hidden bg-slate-900/60 backdrop-blur-sm lg:hidden"></div>
 
         {{-- Sidebar --}}
         <aside id="app-sidebar"
-            class="no-print fixed inset-y-0 left-0 z-50 flex w-72 -translate-x-full flex-col bg-gradient-to-b from-brand-900 via-brand-800 to-brand-950 transition-transform duration-300 ease-out lg:translate-x-0">
+            class="app-sidebar no-print fixed inset-y-0 left-0 z-50 flex -translate-x-full flex-col bg-gradient-to-b from-brand-900 via-brand-800 to-brand-950 transition-transform duration-300 ease-out lg:translate-x-0">
             <div class="pointer-events-none absolute inset-0 overflow-hidden">
                 <div class="absolute -right-10 -top-16 h-48 w-48 rounded-full bg-accent-500/20 blur-2xl"></div>
                 <div class="absolute -bottom-20 -left-10 h-56 w-56 rounded-full bg-emerald-500/10 blur-2xl"></div>
             </div>
 
-            <div class="relative flex items-center gap-3 px-5 py-5">
+            <div class="sidebar-brand relative flex items-center gap-3 px-4 py-5">
                 <span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white/10 text-white ring-1 ring-white/20">
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
                         stroke-linecap="round" class="h-6 w-6">
@@ -85,28 +94,37 @@
                         <circle cx="12" cy="19" r="1.2" fill="currentColor" stroke="none" />
                     </svg>
                 </span>
-                <div class="min-w-0">
+                <div class="sidebar-brand-text min-w-0 flex-1">
                     <p class="truncate text-sm font-extrabold tracking-tight text-white">SIMKEU RT/RW Net</p>
                     <p class="truncate text-[11px] font-medium text-brand-200">Pencatatan Keuangan</p>
                 </div>
+
+                {{-- Minimize / maximize (desktop) --}}
+                <button type="button" data-sidebar-collapse
+                    class="hidden rounded-lg p-2 text-brand-200 transition hover:bg-white/10 hover:text-white lg:block"
+                    aria-label="Perkecil atau perbesar sidebar" title="Perkecil / perbesar sidebar">
+                    <x-icon name="minimize" class="sidebar-collapse-icon-collapse h-4.5 w-4.5" />
+                    <x-icon name="maximize" class="sidebar-collapse-icon-expand h-4.5 w-4.5" />
+                </button>
+
                 <button type="button" data-sidebar-toggle class="ml-auto rounded-lg p-2 text-brand-100 hover:bg-white/10 lg:hidden" aria-label="Tutup menu">
                     <x-icon name="x" class="h-5 w-5" />
                 </button>
             </div>
 
-            <nav class="relative flex-1 space-y-5 overflow-y-auto px-3 pb-6 scrollbar-none">
+            <nav class="sidebar-nav relative flex-1 space-y-4 overflow-y-auto overflow-x-hidden px-3 pb-6 scrollbar-none">
                 @foreach ($groups as $groupLabel => $items)
-                    <div>
-                        <p class="mb-1.5 px-3 text-[10px] font-bold uppercase tracking-[0.14em] text-brand-300/80">{{ $groupLabel }}</p>
+                    <div class="sidebar-group">
+                        <p class="sidebar-group-label mb-1.5 px-3 text-[10px] font-bold uppercase tracking-[0.14em] text-brand-300/80">{{ $groupLabel }}</p>
                         <div class="space-y-1">
                             @foreach ($items as $item)
                                 @php $isActive = request()->routeIs($item['active']); @endphp
-                                <a href="{{ route($item['route']) }}"
+                                <a href="{{ route($item['route']) }}" title="{{ $item['label'] }}"
                                     class="nav-link {{ $isActive ? 'nav-link-active' : '' }}">
                                     <x-icon :name="$item['icon']" class="h-5 w-5 shrink-0 {{ $isActive ? 'text-accent-300' : 'text-brand-300' }}" />
-                                    <span class="flex-1 truncate">{{ $item['label'] }}</span>
+                                    <span class="sidebar-label flex-1 truncate">{{ $item['label'] }}</span>
                                     @if (! empty($item['badge']))
-                                        <span class="rounded-full bg-accent-500 px-1.5 py-0.5 text-[10px] font-extrabold text-white">{{ $item['badge'] }}</span>
+                                        <span class="sidebar-badge rounded-full bg-accent-500 px-1.5 py-0.5 text-[10px] font-extrabold text-white">{{ $item['badge'] }}</span>
                                     @endif
                                 </a>
                             @endforeach
@@ -116,9 +134,9 @@
             </nav>
 
             <div class="relative border-t border-white/10 p-3">
-                <div class="flex items-center gap-3 rounded-xl bg-white/5 p-3 ring-1 ring-white/10">
+                <div class="sidebar-user flex items-center gap-3 rounded-xl bg-white/5 p-3 ring-1 ring-white/10">
                     <x-avatar :name="$user->name ?? 'User'" size="sm" color="orange" />
-                    <div class="min-w-0 flex-1">
+                    <div class="sidebar-user-meta min-w-0 flex-1">
                         <p class="truncate text-xs font-bold text-white">{{ $user->name ?? '-' }}</p>
                         <p class="truncate text-[10px] text-brand-200">{{ $user->role_label ?? '' }}</p>
                     </div>
@@ -140,6 +158,13 @@
                         class="rounded-xl border border-slate-200 p-2 text-slate-600 transition hover:bg-slate-50 lg:hidden"
                         aria-label="Buka menu">
                         <x-icon name="menu" class="h-5 w-5" />
+                    </button>
+
+                    <button type="button" data-sidebar-collapse
+                        class="hidden rounded-xl border border-slate-200 p-2 text-slate-600 transition hover:bg-slate-50 lg:block"
+                        aria-label="Perkecil atau perbesar sidebar" title="Perkecil / perbesar sidebar">
+                        <x-icon name="minimize" class="sidebar-collapse-icon-collapse h-5 w-5" />
+                        <x-icon name="maximize" class="sidebar-collapse-icon-expand h-5 w-5" />
                     </button>
 
                     <div class="min-w-0 flex-1">

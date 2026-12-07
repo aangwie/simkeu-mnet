@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\CollectorDeposit;
 use App\Models\User;
+use App\Queries\ListQueries;
 use App\Services\DepositService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -11,32 +12,16 @@ use Illuminate\View\View;
 
 class DepositController extends Controller
 {
-    public function __construct(private readonly DepositService $deposits) {}
+    public function __construct(
+        private readonly DepositService $deposits,
+        private readonly ListQueries $queries,
+    ) {}
 
     public function index(Request $request): View
     {
         $user = $request->user();
 
-        $query = CollectorDeposit::query()->with('collector')->withCount('payments');
-
-        if ($user->isPetugas()) {
-            $query->where('collector_id', $user->id);
-        } elseif ($request->filled('collector')) {
-            $query->where('collector_id', $request->integer('collector'));
-        }
-
-        if ($request->filled('status')) {
-            $query->where('status', $request->string('status')->toString());
-        }
-
-        if ($request->filled('q')) {
-            $keyword = $request->string('q')->toString();
-            $query->where(function ($q) use ($keyword) {
-                $q->where('deposit_code', 'like', "%{$keyword}%")
-                    ->orWhere('notes', 'like', "%{$keyword}%")
-                    ->orWhereHas('collector', fn ($collector) => $collector->where('name', 'like', "%{$keyword}%"));
-            });
-        }
+        $query = $this->queries->deposits($request, $user);
 
         $totals = [
             'pending' => (float) (clone $query)->where('status', 'pending')->sum('total_cash_amount'),
@@ -44,7 +29,7 @@ class DepositController extends Controller
             'count' => (clone $query)->count(),
         ];
 
-        $deposits = $query->latest('deposited_at')->paginate(12)->withQueryString();
+        $deposits = $query->paginate(12)->withQueryString();
 
         $collectors = $user->isAdmin()
             ? User::query()->collectors()->orderBy('name')->get()

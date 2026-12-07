@@ -41,6 +41,43 @@ document.addEventListener('DOMContentLoaded', () => {
 
     overlay?.addEventListener('click', closeSidebar);
 
+    /* ------------------------------------------------------------------ */
+    /* Sidebar minimize / maximize (desktop, tersimpan di localStorage)    */
+    /* ------------------------------------------------------------------ */
+    const COLLAPSE_KEY = 'simkeu-sidebar';
+
+    const applyCollapsed = (collapsed) => {
+        document.documentElement.classList.toggle('sidebar-collapsed', collapsed);
+
+        document.querySelectorAll('[data-sidebar-collapse]').forEach((button) => {
+            button.setAttribute('aria-pressed', collapsed ? 'true' : 'false');
+            button.title = collapsed ? 'Perbesar sidebar' : 'Perkecil sidebar';
+        });
+
+        try {
+            localStorage.setItem(COLLAPSE_KEY, collapsed ? 'collapsed' : 'expanded');
+        } catch (error) {
+            /* localStorage tidak tersedia (mode privat), abaikan. */
+        }
+    };
+
+    document.querySelectorAll('[data-sidebar-collapse]').forEach((button) => {
+        button.addEventListener('click', () => {
+            applyCollapsed(!document.documentElement.classList.contains('sidebar-collapsed'));
+        });
+    });
+
+    // Sinkronkan atribut aksesibilitas dengan status awal dari localStorage.
+    applyCollapsed(document.documentElement.classList.contains('sidebar-collapsed'));
+
+    // Pintasan: Ctrl/Cmd + B untuk minimize/maximize sidebar.
+    document.addEventListener('keydown', (event) => {
+        if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'b') {
+            event.preventDefault();
+            applyCollapsed(!document.documentElement.classList.contains('sidebar-collapsed'));
+        }
+    });
+
     window.addEventListener('resize', () => {
         if (window.innerWidth >= 1024) {
             overlay?.classList.add('hidden');

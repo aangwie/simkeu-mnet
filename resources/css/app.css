@@ -174,6 +174,81 @@
     .link {
         @apply font-semibold text-brand-700 underline-offset-2 hover:text-brand-800 hover:underline;
     }
+
+    /* ------------------------------------------------------------------ */
+    /* Sidebar: maximize (default) & minimize (icon only)                  */
+    /* ------------------------------------------------------------------ */
+    .app-sidebar {
+        width: 18rem;
+        transition: width 260ms cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .app-shell {
+        transition: padding-left 260ms cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    @media (max-width: 1023px) {
+        .app-shell {
+            padding-left: 0;
+        }
+    }
+
+    @media (min-width: 1024px) {
+        .app-shell {
+            padding-left: 18rem;
+        }
+
+        html.sidebar-collapsed .app-sidebar {
+            width: 5rem;
+        }
+
+        html.sidebar-collapsed .app-shell {
+            padding-left: 5rem;
+        }
+
+        html.sidebar-collapsed .sidebar-brand-text,
+        html.sidebar-collapsed .sidebar-group-label,
+        html.sidebar-collapsed .sidebar-label,
+        html.sidebar-collapsed .sidebar-badge,
+        html.sidebar-collapsed .sidebar-user-meta {
+            display: none;
+        }
+
+        html.sidebar-collapsed .sidebar-brand,
+        html.sidebar-collapsed .sidebar-nav,
+        html.sidebar-collapsed .sidebar-user {
+            justify-content: center;
+        }
+
+        html.sidebar-collapsed .nav-link {
+            justify-content: center;
+            padding-inline: 0.75rem;
+        }
+
+        html.sidebar-collapsed .sidebar-group {
+            margin-bottom: 0.35rem;
+        }
+
+        html.sidebar-collapsed .sidebar-collapse-icon-expand {
+            display: none;
+        }
+    }
+
+    @media (max-width: 1023px) {
+        .sidebar-collapse-icon-expand {
+            display: none;
+        }
+    }
+
+    html:not(.sidebar-collapsed) .sidebar-collapse-icon-collapse {
+        display: none;
+    }
+
+    @media (max-width: 1023px) {
+        html:not(.sidebar-collapsed) .sidebar-collapse-icon-collapse {
+            display: block;
+        }
+    }
 }
 
 @utility scrollbar-none {

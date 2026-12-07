@@ -5,6 +5,7 @@
 @section('content')
     <x-page-header title="Setoran Kas Petugas" subtitle="Pengajuan dan verifikasi setoran tunai petugas ke kas utama" icon="deposit">
         <x-slot:actions>
+            <x-export-menu dataset="deposits" />
             @if (auth()->user()->isPetugas())
                 <a href="{{ route('deposits.create') }}" class="btn-emerald btn-sm">
                     <x-icon name="plus" class="h-4 w-4" /> Ajukan Setoran

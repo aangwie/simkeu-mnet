@@ -5,6 +5,7 @@
 @section('content')
     <x-page-header title="Pembayaran" subtitle="Riwayat uang masuk dari pelanggan" icon="wallet">
         <x-slot:actions>
+            <x-export-menu dataset="payments" />
             <a href="{{ route('payments.create') }}" class="btn-accent btn-sm">
                 <x-icon name="plus" class="h-4 w-4" /> Catat Pembayaran
             </a>

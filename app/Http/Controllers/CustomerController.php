@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Customer;
 use App\Models\User;
+use App\Queries\ListQueries;
 use App\Services\PaymentService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -12,39 +13,13 @@ use Illuminate\View\View;
 
 class CustomerController extends Controller
 {
+    public function __construct(private readonly ListQueries $queries) {}
+
     public function index(Request $request): View
     {
         $user = $request->user();
 
-        $query = Customer::query()
-            ->with('collector')
-            ->withCount('invoices');
-
-        if ($user->isPetugas()) {
-            $query->where('assigned_collector_id', $user->id);
-        } elseif ($request->filled('collector')) {
-            $query->where('assigned_collector_id', $request->integer('collector'));
-        }
-
-        if ($request->filled('q')) {
-            $keyword = $request->string('q')->toString();
-            $query->where(function ($q) use ($keyword) {
-                $q->where('name', 'like', "%{$keyword}%")
-                    ->orWhere('customer_code', 'like', "%{$keyword}%")
-                    ->orWhere('phone', 'like', "%{$keyword}%")
-                    ->orWhere('address', 'like', "%{$keyword}%");
-            });
-        }
-
-        if ($request->filled('status')) {
-            $query->where('status', $request->string('status')->toString());
-        }
-
-        if ($request->filled('area')) {
-            $query->where('area', $request->string('area')->toString());
-        }
-
-        $customers = $query->orderBy('name')->paginate(12)->withQueryString();
+        $customers = $this->queries->customers($request, $user)->paginate(12)->withQueryString();
 
         $areas = Customer::query()
             ->when($user->isPetugas(), fn ($q) => $q->where('assigned_collector_id', $user->id))

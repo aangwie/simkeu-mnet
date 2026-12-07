@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Expense;
+use App\Queries\ListQueries;
 use App\Services\ExpenseService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -10,33 +11,16 @@ use Illuminate\View\View;
 
 class ExpenseController extends Controller
 {
-    public function __construct(private readonly ExpenseService $expenses) {}
+    public function __construct(
+        private readonly ExpenseService $expenses,
+        private readonly ListQueries $queries,
+    ) {}
 
     public function index(Request $request): View
     {
         $user = $request->user();
 
-        $query = Expense::query()->with(['requester', 'approver']);
-
-        if ($user->isPetugas()) {
-            $query->where('requested_by', $user->id);
-        }
-
-        if ($request->filled('status')) {
-            $query->where('status', $request->string('status')->toString());
-        }
-
-        if ($request->filled('category')) {
-            $query->where('category', $request->string('category')->toString());
-        }
-
-        if ($request->filled('q')) {
-            $keyword = $request->string('q')->toString();
-            $query->where(function ($q) use ($keyword) {
-                $q->where('expense_code', 'like', "%{$keyword}%")
-                    ->orWhere('description', 'like', "%{$keyword}%");
-            });
-        }
+        $query = $this->queries->expenses($request, $user);
 
         $totals = [
             'approved' => (float) (clone $query)->where('status', 'approved')->sum('amount'),
@@ -44,7 +28,7 @@ class ExpenseController extends Controller
             'count' => (clone $query)->count(),
         ];
 
-        $expenses = $query->latest('expense_date')->latest('id')->paginate(15)->withQueryString();
+        $expenses = $query->paginate(15)->withQueryString();
 
         $categories = Expense::query()
             ->when($user->isPetugas(), fn ($q) => $q->where('requested_by', $user->id))

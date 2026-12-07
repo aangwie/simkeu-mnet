@@ -5,6 +5,7 @@
 @section('content')
     <x-page-header title="Arus Kas" subtitle="Rincian mutasi kas utama masuk dan keluar" icon="arrow-down">
         <x-slot:actions>
+            <x-export-menu dataset="cashflow" />
             <a href="{{ route('ledger.index', ['from' => $from, 'to' => $to]) }}" class="btn-outline btn-sm">Buku Kas</a>
         </x-slot:actions>
     </x-page-header>

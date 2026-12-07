@@ -95,7 +95,7 @@ Catatan implementasi:
 
 ## 4. Persyaratan
 
-- PHP 8.2+ (ekstensi `pdo_mysql`, `mbstring`, `openssl`, `fileinfo`)
+- PHP 8.2+ (ekstensi `pdo_mysql`, `mbstring`, `openssl`, `fileinfo`, `zip`, `gd`, `dom` untuk ekspor)
 - Composer 2
 - Node.js 18+ dan npm
 - MySQL 8 / MariaDB 10.4+
@@ -165,14 +165,17 @@ Seeder membuat 24 pelanggan, tagihan 3 bulan terakhir, pembayaran campuran trans
 
 ```
 app/
+  Exports/                 # ExportDefinition (nilai hasil olahan siap ekspor)
   Http/Controllers/        # Auth, Dashboard, Customer, Invoice, Payment, Deposit,
-                           # Payroll, Expense, Report, Collector, Ledger, Settings
+                           # Payroll, Expense, Report, Collector, Ledger, Settings, Export
   Http/Middleware/         # EnsureUserHasRole (role:admin / role:petugas)
   Models/                  # User, Customer, Invoice, Payment, CollectorDeposit,
                            # PayrollPayout, Expense, CashLedger, Setting
+  Queries/ListQueries.php  # Query daftar + filter (dipakai index & ekspor)
   Services/                # PaymentService, DepositService, PayrollService,
                            # ExpenseService, LedgerService, ReportService,
-                           # GitService (pull GitHub), SystemService (migrate/cache/symlink)
+                           # GitService (pull GitHub), SystemService (migrate/cache/symlink),
+                           # ExportService, ExcelExportService, PdfExportService
   Support/helpers.php      # rupiah(), periode_id(), tanggal_id(), month_options()
 database/
   migrations/              # 9 migrasi utama (users, 7 tabel keuangan, settings)
@@ -184,6 +187,7 @@ resources/
   js/datatable.js          # DataTable: pencarian instan + autocomplete + live search
   js/settings.js           # Panel terminal & tombol perintah sistem
   views/                   # Layout, komponen UI, halaman per modul
+  views/exports/pdf.blade.php  # Template PDF (DomPDF)
 routes/web.php             # Route admin & petugas (middleware role)
 tests/Feature/             # Authentication, AccessControl, CashFlow, Settings
 ```
@@ -218,7 +222,6 @@ Catatan teknis:
 ---
 
 ## 7b. DataTable (Pencarian Instan + Autocomplete)
-
 Semua tabel daftar memakai komponen DataTable buatan sendiri (tanpa library eksternal):
 
 - **Ketik langsung terfilter** — baris yang tidak cocok disembunyikan seketika tanpa menekan tombol.
@@ -247,10 +250,47 @@ Markup yang dipakai: `table[data-datatable]`, `tbody[data-datatable-body]`, `inp
 
 - Tema Tailwind v4 kustom: skala `brand` (merah), `accent` (oranye), `emerald` (positif), latar putih/slate.
 - Layout responsif: sidebar off-canvas di mobile, topbar sticky, tabel dengan scroll horizontal, dan kartu ringkas pada layar kecil.
-- Komponen Blade reusable: `x-icon`, `x-badge`, `x-stat-card`, `x-chart-bars`, `x-progress`, `x-empty`, `x-alerts`, `x-avatar`.
+- Komponen Blade reusable: `x-icon`, `x-badge`, `x-stat-card`, `x-chart-bars`, `x-progress`, `x-empty`, `x-alerts`, `x-avatar`, `x-datatable-search`, `x-datatable-status`, `x-export-menu`.
 - Grafik dibuat dengan HTML/CSS (tanpa dependensi chart eksternal).
 - Mendukung mode cetak (`window.print()`) untuk tagihan, setoran, dan honor.
 - Tailwind v4 menargetkan browser modern (Chrome/Edge 111+, Safari 16.4+, Firefox 128+).
+
+### Sidebar maximize / minimize
+
+- Tombol minimize/maximize tersedia di header sidebar dan topbar (desktop).
+- Saat diperkecil, sidebar menyusut menjadi 5rem dan hanya menampilkan ikon; label muncul sebagai tooltip.
+- Status disimpan di `localStorage` (`simkeu-sidebar`) sehingga tetap konsisten antar halaman, dan diterapkan sebelum render agar tidak berkedip.
+- Pintasan keyboard: **Ctrl/Cmd + B**. Di mobile sidebar tetap berupa off-canvas drawer.
+
+---
+
+## 9a. Ekspor PDF & Excel
+
+Hampir semua halaman daftar/laporan memiliki tombol **Ekspor** dengan dua pilihan: **Cetak PDF** (A4, siap cetak) dan **Unduh Excel** (`.xlsx`).
+
+| Dataset | Halaman | Format |
+| --- | --- | --- |
+| `customers` | Data Pelanggan | PDF, XLSX |
+| `invoices` | Tagihan Bulanan | PDF, XLSX |
+| `payments` | Pembayaran | PDF, XLSX |
+| `deposits` | Setoran Kas | PDF, XLSX |
+| `payrolls` | Honor Petugas / Honor Saya | PDF, XLSX |
+| `expenses` | Pengeluaran | PDF, XLSX |
+| `collectors` | Rekap Petugas | PDF, XLSX |
+| `ledgers` | Buku Kas | PDF, XLSX |
+| `cashflow` | Laporan Arus Kas | PDF, XLSX |
+| `audit` | Audit Setoran | PDF, XLSX |
+| `summary` | Laporan Keuangan | PDF, XLSX |
+
+Rute: `GET /ekspor/{dataset}/{format}` (`format` = `pdf` atau `xlsx`).
+
+Perilaku penting:
+
+- **Mengikuti filter aktif** — parameter `q`, `status`, `period`, `collector`, `from`, `to`, `type`, `category` diteruskan dari halaman asal sehingga hasil ekspor identik dengan yang tampil di layar.
+- **Menghormati role** — petugas hanya bisa mengekspor datanya sendiri (`customers`, `invoices`, `payments`, `deposits`, `payrolls`, `expenses`, `collectors`); dataset kas utama (`ledgers`, `cashflow`, `audit`, `summary`) hanya untuk admin (403 bila dipaksa).
+- **Logika query tunggal** — `app/Queries/ListQueries.php` dipakai bersama oleh halaman index dan ekspor agar filter tidak pernah berbeda.
+- **Excel** (PhpSpreadsheet): judul, ringkasan filter, header berwarna brand, baris total, format `Rp #,##0`, freeze pane, autofilter, lebar kolom otomatis, dan pengaturan cetak (A4, fit-to-width, header baris berulang).
+- **PDF** (DomPDF): header/footer berulang tiap halaman, nomor halaman, tabel bergaris, baris total, dan orientasi otomatis (portrait untuk laporan ringkas, landscape untuk tabel lebar).
 
 ---
 
@@ -260,7 +300,7 @@ Markup yang dipakai: `table[data-datatable]`, `tbody[data-datatable-body]`, `inp
 php artisan test
 ```
 
-Test mencakup autentikasi, kontrol akses per role, alur pembayaran tunai/transfer, verifikasi & penolakan setoran, perhitungan honor, validasi nominal pembayaran, pengaturan sistem (simpan token terenkripsi, migrasi, clear cache, symlink, log terminal), serta pencarian DataTable. Test memakai SQLite in-memory (lihat `phpunit.xml`) sehingga tidak mengganggu database MySQL.
+Test mencakup autentikasi, kontrol akses per role, alur pembayaran tunai/transfer, verifikasi & penolakan setoran, perhitungan honor, validasi nominal pembayaran, pengaturan sistem (simpan token terenkripsi, migrasi, clear cache, symlink, log terminal), pencarian DataTable, serta ekspor PDF/Excel (semua dataset, filter, dan batasan role). Test memakai SQLite in-memory (lihat `phpunit.xml`) sehingga tidak mengganggu database MySQL.
 
 ---
 
@@ -277,6 +317,9 @@ Test mencakup autentikasi, kontrol akses per role, alur pembayaran tunai/transfe
 | Token GitHub ditolak (403/401) | Pastikan token masih aktif dan memiliki izin **Contents: Read** pada repositori |
 | Symlink gagal di Windows | Aktifkan **Developer Mode** Windows atau jalankan `php artisan storage:link --force` di terminal Administrator |
 | Pencarian tabel tidak live | Pastikan `npm run build` sudah dijalankan agar `resources/js/datatable.js` ikut terkompilasi |
+| Ekspor PDF gagal / font kotak | Pastikan ekstensi `gd` & `dom` aktif; DomPDF memakai font DejaVu Sans bawaan |
+| Ekspor Excel error `ZipArchive` | Aktifkan ekstensi `zip` pada `php.ini` |
+| File ekspor menumpuk di `storage/app/exports` | File dihapus otomatis setelah diunduh; hapus manual bila proses terputus |
 
 ---
 

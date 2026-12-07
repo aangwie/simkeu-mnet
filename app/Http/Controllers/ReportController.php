@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\CashLedger;
 use App\Models\User;
+use App\Queries\ListQueries;
 use App\Services\ReportService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -11,7 +12,10 @@ use Illuminate\View\View;
 
 class ReportController extends Controller
 {
-    public function __construct(private readonly ReportService $reports) {}
+    public function __construct(
+        private readonly ReportService $reports,
+        private readonly ListQueries $queries,
+    ) {}
 
     public function index(Request $request): View|RedirectResponse
     {
@@ -66,28 +70,11 @@ class ReportController extends Controller
         $from = $request->input('from', now()->startOfMonth()->toDateString());
         $to = $request->input('to', now()->toDateString());
 
-        $query = CashLedger::query()->with('creator')->betweenDates($from, $to);
-
-        if ($request->filled('type')) {
-            $query->where('type', $request->string('type')->toString());
-        }
-
-        if ($request->filled('category')) {
-            $query->where('category', $request->string('category')->toString());
-        }
-
-        if ($request->filled('q')) {
-            $keyword = $request->string('q')->toString();
-            $query->where(function ($q) use ($keyword) {
-                $q->where('description', 'like', "%{$keyword}%")
-                    ->orWhere('category', 'like', "%{$keyword}%")
-                    ->orWhereHas('creator', fn ($creator) => $creator->where('name', 'like', "%{$keyword}%"));
-            });
-        }
+        $query = $this->queries->ledgers($request);
 
         $summary = $this->reports->summary($from, $to);
 
-        $ledgers = $query->latest('transaction_date')->latest('id')->paginate(20)->withQueryString();
+        $ledgers = $query->paginate(20)->withQueryString();
 
         $categories = CashLedger::query()->distinct()->orderBy('category')->pluck('category');
 

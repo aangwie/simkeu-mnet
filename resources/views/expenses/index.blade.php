@@ -5,6 +5,7 @@
 @section('content')
     <x-page-header title="Pengeluaran Operasional" subtitle="Biaya bandwidth, listrik, alat jaringan, dan klaim lapangan" icon="credit-card">
         <x-slot:actions>
+            <x-export-menu dataset="expenses" />
             <a href="{{ route('expenses.create') }}" class="btn-primary btn-sm">
                 <x-icon name="plus" class="h-4 w-4" /> {{ auth()->user()->isAdmin() ? 'Catat Pengeluaran' : 'Ajukan Klaim' }}
             </a>

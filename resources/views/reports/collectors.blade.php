@@ -5,6 +5,7 @@
 @section('content')
     <x-page-header title="Rekap Petugas" subtitle="Kinerja penagihan dan hak honor setiap petugas" icon="sparkles">
         <x-slot:actions>
+            <x-export-menu dataset="collectors" />
             <form method="GET" class="flex items-center gap-2">
                 <input type="month" name="period" value="{{ $period }}" class="input input-sm w-40" onchange="this.form.submit()">
             </form>

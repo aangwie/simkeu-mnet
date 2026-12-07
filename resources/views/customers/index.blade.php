@@ -5,6 +5,7 @@
 @section('content')
     <x-page-header title="Data Pelanggan" :subtitle="auth()->user()->isPetugas() ? 'Daftar pelanggan di wilayah tugas Anda' : 'Kelola pelanggan, paket, dan wilayah penagihan'" icon="users">
         <x-slot:actions>
+            <x-export-menu dataset="customers" />
             @if (auth()->user()->isAdmin())
                 <a href="{{ route('customers.create') }}" class="btn-primary btn-sm">
                     <x-icon name="plus" class="h-4 w-4" /> Tambah Pelanggan

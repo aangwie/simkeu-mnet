@@ -5,6 +5,7 @@
 @section('content')
     <x-page-header title="Laporan Keuangan" subtitle="Laba/rugi, arus kas, dan piutang berdasarkan periode" icon="chart">
         <x-slot:actions>
+            <x-export-menu dataset="summary" />
             <form method="GET" class="flex items-center gap-2">
                 <input type="month" name="period" value="{{ $period }}" class="input input-sm w-40" onchange="this.form.submit()">
             </form>

@@ -5,6 +5,7 @@
 @section('content')
     <x-page-header title="Audit Setoran" subtitle="Rekonsiliasi uang tunai petugas dengan setoran yang diverifikasi" icon="shield">
         <x-slot:actions>
+            <x-export-menu dataset="audit" />
             <a href="{{ route('deposits.index') }}" class="btn-outline btn-sm">Data Setoran</a>
         </x-slot:actions>
     </x-page-header>

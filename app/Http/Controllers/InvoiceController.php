@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Customer;
 use App\Models\Invoice;
 use App\Models\User;
+use App\Queries\ListQueries;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -12,39 +13,18 @@ use Illuminate\View\View;
 
 class InvoiceController extends Controller
 {
+    public function __construct(private readonly ListQueries $queries) {}
+
     public function index(Request $request): View
     {
         $user = $request->user();
         $period = $request->input('period', now()->format('Y-m'));
 
-        $query = Invoice::query()
-            ->with(['customer.collector', 'payments'])
-            ->forPeriod($period === 'all' ? null : $period);
-
-        if ($user->isPetugas()) {
-            $query->whereHas('customer', fn ($q) => $q->where('assigned_collector_id', $user->id));
-        } elseif ($request->filled('collector')) {
-            $query->whereHas('customer', fn ($q) => $q->where('assigned_collector_id', $request->integer('collector')));
-        }
-
-        if ($request->filled('status')) {
-            $query->where('status', $request->string('status')->toString());
-        }
-
-        if ($request->filled('q')) {
-            $keyword = $request->string('q')->toString();
-            $query->where(function ($q) use ($keyword) {
-                $q->where('invoice_number', 'like', "%{$keyword}%")
-                    ->orWhereHas('customer', function ($customer) use ($keyword) {
-                        $customer->where('name', 'like', "%{$keyword}%")
-                            ->orWhere('customer_code', 'like', "%{$keyword}%");
-                    });
-            });
-        }
+        $query = $this->queries->invoices($request, $user);
 
         $summary = (clone $query)->get();
 
-        $invoices = $query->latest('billing_period')->latest('id')->paginate(15)->withQueryString();
+        $invoices = $query->paginate(15)->withQueryString();
 
         $totals = [
             'amount' => (float) $summary->sum('amount'),
