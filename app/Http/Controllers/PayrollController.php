@@ -45,6 +45,13 @@ class PayrollController extends Controller
             $history = PayrollPayout::query()
                 ->with('collector')
                 ->when($request->filled('period'), fn ($q) => $q->where('period_month', $period))
+                ->when($request->filled('q'), function ($query) use ($request) {
+                    $keyword = $request->string('q')->toString();
+                    $query->where(function ($inner) use ($keyword) {
+                        $inner->where('period_month', 'like', "%{$keyword}%")
+                            ->orWhereHas('collector', fn ($collector) => $collector->where('name', 'like', "%{$keyword}%"));
+                    });
+                })
                 ->latest('period_month')
                 ->latest('id')
                 ->paginate(10)

@@ -29,6 +29,15 @@ class DepositController extends Controller
             $query->where('status', $request->string('status')->toString());
         }
 
+        if ($request->filled('q')) {
+            $keyword = $request->string('q')->toString();
+            $query->where(function ($q) use ($keyword) {
+                $q->where('deposit_code', 'like', "%{$keyword}%")
+                    ->orWhere('notes', 'like', "%{$keyword}%")
+                    ->orWhereHas('collector', fn ($collector) => $collector->where('name', 'like', "%{$keyword}%"));
+            });
+        }
+
         $totals = [
             'pending' => (float) (clone $query)->where('status', 'pending')->sum('total_cash_amount'),
             'verified' => (float) (clone $query)->where('status', 'verified')->sum('total_cash_amount'),

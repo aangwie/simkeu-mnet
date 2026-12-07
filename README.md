@@ -21,6 +21,7 @@ Dibangun dengan **Laravel 12**, **MySQL/MariaDB**, **Tailwind CSS v4**, dan **Vi
 | Pengeluaran | Catat bandwidth, listrik, alat jaringan, honor, klaim lapangan; setujui/tolak klaim petugas |
 | Laporan | Laba/rugi, arus kas per kategori, rekap metode bayar, piutang, audit selisih setoran, rekap petugas |
 | Buku Kas | Buku besar kas utama dengan filter tanggal/tipe/kategori |
+| Pengaturan | Pull kode dari GitHub (token `github_pat_...`), migrasi database, bersihkan cache, buat symlink, log terminal |
 | Petugas | CRUD akun petugas, atur skema komisi, tunjangan, izin klaim pengeluaran |
 
 ### Petugas (Kolektor Lapangan)
@@ -82,6 +83,7 @@ Total Hak Petugas = (Jumlah Nota Tunai x Tarif Komisi) + Tunjangan Tetap +/- Bon
 | `payroll_payouts` | Rekap & pencairan honor per petugas per bulan (`draft/paid`) |
 | `expenses` | Pengeluaran operasional & klaim lapangan (`pending/approved/rejected`) |
 | `cash_ledger` | Buku besar kas utama (`debit` = masuk, `credit` = keluar) + referensi sumber transaksi |
+| `settings` | Penyimpanan pengaturan sistem (URL repo, branch, token GitHub terenkripsi) |
 
 Catatan implementasi:
 
@@ -164,24 +166,68 @@ Seeder membuat 24 pelanggan, tagihan 3 bulan terakhir, pembayaran campuran trans
 ```
 app/
   Http/Controllers/        # Auth, Dashboard, Customer, Invoice, Payment, Deposit,
-                           # Payroll, Expense, Report, Collector, Ledger
+                           # Payroll, Expense, Report, Collector, Ledger, Settings
   Http/Middleware/         # EnsureUserHasRole (role:admin / role:petugas)
   Models/                  # User, Customer, Invoice, Payment, CollectorDeposit,
-                           # PayrollPayout, Expense, CashLedger
+                           # PayrollPayout, Expense, CashLedger, Setting
   Services/                # PaymentService, DepositService, PayrollService,
-                           # ExpenseService, LedgerService, ReportService
+                           # ExpenseService, LedgerService, ReportService,
+                           # GitService (pull GitHub), SystemService (migrate/cache/symlink)
   Support/helpers.php      # rupiah(), periode_id(), tanggal_id(), month_options()
 database/
-  migrations/              # 8 migrasi utama (users + 7 tabel keuangan)
+  migrations/              # 9 migrasi utama (users, 7 tabel keuangan, settings)
   seeders/DatabaseSeeder.php
 lang/id/                   # Pesan validasi & auth bahasa Indonesia
 resources/
   css/app.css              # Tailwind v4 + tema merah/oranye/emerald
   js/app.js                # Sidebar mobile, dropdown, konfirmasi, form setoran
+  js/datatable.js          # DataTable: pencarian instan + autocomplete + live search
+  js/settings.js           # Panel terminal & tombol perintah sistem
   views/                   # Layout, komponen UI, halaman per modul
 routes/web.php             # Route admin & petugas (middleware role)
-tests/Feature/             # Authentication, AccessControl, CashFlow
+tests/Feature/             # Authentication, AccessControl, CashFlow, Settings
 ```
+
+---
+
+## 7a. Pengaturan Sistem (Admin)
+
+Menu **Pengaturan** di grup *Manajemen* (sidebar admin) menyediakan empat perintah yang hasilnya tampil pada panel **Terminal Log** layaknya shell:
+
+| Tombol | Perintah yang dijalankan |
+| --- | --- |
+| Git Pull | `git pull <repo> <branch> --ff-only --no-edit` dengan token GitHub |
+| Migrate --force | `php artisan migrate --force` |
+| Clear Cache | `php artisan optimize:clear`, `cache:clear`, `config:clear`, `route:clear`, `view:clear` |
+| Buat Symlink | `php artisan storage:link --force` (plus verifikasi `public/storage`) |
+
+### Menyiapkan token GitHub
+
+1. Buka GitHub → **Settings → Developer settings → Personal access tokens → Fine-grained tokens**.
+2. Buat token dengan akses **Contents: Read** pada repositori yang dituju.
+3. Salin token (format `github_pat_xxxxxxxxxxxxxxxxxxxxxxxxxxxxx`) lalu tempel di kolom **Personal Access Token** pada halaman Pengaturan.
+4. Isi **URL Repositori** (contoh `https://github.com/username/repo.git`) dan **Branch** (default `main`), lalu simpan.
+
+Catatan teknis:
+
+- Token disimpan **terenkripsi** (`Crypt`) di tabel `settings` dan hanya ditampilkan tersamar (`github_pat_••••DEFG`).
+- Token tidak pernah ditulis ke `.git/config`; URL ber-kredensial hanya dipakai sekali saat perintah `git pull` berjalan dan disamarkan pada log.
+- Setiap eksekusi dicatat di session (`terminal_log`) sehingga tetap terlihat setelah halaman di-refresh.
+- Jika `git pull` gagal karena perubahan lokal, log menampilkan daftar file yang belum di-commit.
+
+---
+
+## 7b. DataTable (Pencarian Instan + Autocomplete)
+
+Semua tabel daftar memakai komponen DataTable buatan sendiri (tanpa library eksternal):
+
+- **Ketik langsung terfilter** — baris yang tidak cocok disembunyikan seketika tanpa menekan tombol.
+- **Autocomplete** — daftar saran muncul dari data yang ada; navigasi dengan panah atas/bawah, `Enter` untuk memilih, `Esc` untuk menutup.
+- **Live search ke server** — setelah 280 ms tanpa ketikan, hasil diambil dari server (mendukung pagination & filter status/periode) lalu isi tabel diganti tanpa reload.
+- **Penanda jumlah** — “Menampilkan X dari Y baris” plus indikator memuat.
+- **Pintasan** — tekan `/` untuk fokus ke kolom pencarian.
+
+Markup yang dipakai: `table[data-datatable]`, `tbody[data-datatable-body]`, `input[data-datatable-search]`, `[data-datatable-suggestions]`, `[data-datatable-pagination]`, `[data-datatable-count]`.
 
 ---
 
@@ -214,7 +260,7 @@ tests/Feature/             # Authentication, AccessControl, CashFlow
 php artisan test
 ```
 
-Test mencakup autentikasi, kontrol akses per role, alur pembayaran tunai/transfer, verifikasi & penolakan setoran, perhitungan honor, serta validasi nominal pembayaran. Test memakai SQLite in-memory (lihat `phpunit.xml`) sehingga tidak mengganggu database MySQL.
+Test mencakup autentikasi, kontrol akses per role, alur pembayaran tunai/transfer, verifikasi & penolakan setoran, perhitungan honor, validasi nominal pembayaran, pengaturan sistem (simpan token terenkripsi, migrasi, clear cache, symlink, log terminal), serta pencarian DataTable. Test memakai SQLite in-memory (lihat `phpunit.xml`) sehingga tidak mengganggu database MySQL.
 
 ---
 
@@ -227,6 +273,10 @@ Test mencakup autentikasi, kontrol akses per role, alur pembayaran tunai/transfe
 | Tidak bisa konek MySQL | Cek service MySQL, kredensial `.env`, dan pastikan database `simkeu_mnet` sudah dibuat |
 | Bukti transfer tidak tampil | Pastikan folder `public/uploads/proofs` dapat ditulis (dibuat otomatis saat upload) |
 | Ingin mengulang data demo | `php artisan migrate:fresh --seed` |
+| Git pull gagal “Could not resolve host” | Server tidak dapat mengakses internet/DNS; jalankan pull dari jaringan yang memiliki akses ke GitHub |
+| Token GitHub ditolak (403/401) | Pastikan token masih aktif dan memiliki izin **Contents: Read** pada repositori |
+| Symlink gagal di Windows | Aktifkan **Developer Mode** Windows atau jalankan `php artisan storage:link --force` di terminal Administrator |
+| Pencarian tabel tidak live | Pastikan `npm run build` sudah dijalankan agar `resources/js/datatable.js` ikut terkompilasi |
 
 ---
 

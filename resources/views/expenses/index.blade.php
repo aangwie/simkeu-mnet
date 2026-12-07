@@ -51,7 +51,7 @@
             </div>
             <div>
                 <label class="label" for="q">Cari</label>
-                <input id="q" name="q" value="{{ request('q') }}" placeholder="Kode / keterangan" class="input">
+                <x-datatable-search id="q" placeholder="Kode / keterangan" />
             </div>
             <div class="flex items-end gap-2">
                 <button type="submit" class="btn-primary btn-sm"><x-icon name="search" class="h-4 w-4" /> Filter</button>
@@ -61,8 +61,12 @@
     </div>
 
     <div class="card overflow-hidden">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-3">
+            <p class="text-xs font-bold text-slate-600">Daftar Pengeluaran</p>
+            <x-datatable-status />
+        </div>
         <div class="overflow-x-auto">
-            <table class="w-full min-w-[820px]">
+            <table class="w-full min-w-[820px]" data-datatable>
                 <thead class="bg-slate-50/80">
                     <tr>
                         <th class="table-th">Kode</th>
@@ -75,7 +79,7 @@
                         <th class="table-th text-right">Aksi</th>
                     </tr>
                 </thead>
-                <tbody>
+                <tbody data-datatable-body>
                     @forelse ($expenses as $expense)
                         <tr class="table-row">
                             <td class="table-td text-xs font-bold text-slate-800">{{ $expense->expense_code }}</td>
@@ -115,6 +119,8 @@
                 </tbody>
             </table>
         </div>
-        {{ $expenses->links() }}
+        <div data-datatable-pagination>
+            {{ $expenses->links() }}
+        </div>
     </div>
 @endsection

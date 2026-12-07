@@ -154,10 +154,11 @@ class ReportService
      *
      * @return Collection<int, array<string, mixed>>
      */
-    public function depositAudit(?string $from = null, ?string $to = null): Collection
+    public function depositAudit(?string $from = null, ?string $to = null, ?string $keyword = null): Collection
     {
         return User::query()
             ->collectors()
+            ->when($keyword, fn ($query) => $query->where('name', 'like', '%'.$keyword.'%'))
             ->withCount('customers')
             ->get()
             ->map(function (User $collector) use ($from, $to) {

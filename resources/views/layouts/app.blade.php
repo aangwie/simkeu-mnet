@@ -41,6 +41,7 @@
             ],
             'Manajemen' => [
                 ['label' => 'Data Petugas', 'route' => 'collectors.index', 'icon' => 'user-circle', 'active' => 'collectors.*'],
+                ['label' => 'Pengaturan', 'route' => 'settings.index', 'icon' => 'cog', 'active' => 'settings.*'],
             ],
         ]
         : [

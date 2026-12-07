@@ -76,6 +76,15 @@ class ReportController extends Controller
             $query->where('category', $request->string('category')->toString());
         }
 
+        if ($request->filled('q')) {
+            $keyword = $request->string('q')->toString();
+            $query->where(function ($q) use ($keyword) {
+                $q->where('description', 'like', "%{$keyword}%")
+                    ->orWhere('category', 'like', "%{$keyword}%")
+                    ->orWhereHas('creator', fn ($creator) => $creator->where('name', 'like', "%{$keyword}%"));
+            });
+        }
+
         $summary = $this->reports->summary($from, $to);
 
         $ledgers = $query->latest('transaction_date')->latest('id')->paginate(20)->withQueryString();
@@ -90,7 +99,7 @@ class ReportController extends Controller
         $from = $request->input('from', now()->startOfMonth()->toDateString());
         $to = $request->input('to', now()->toDateString());
 
-        $rows = $this->reports->depositAudit($from, $to);
+        $rows = $this->reports->depositAudit($from, $to, $request->input('q'));
 
         $totals = [
             'collected' => (float) $rows->sum('collected'),
@@ -110,6 +119,9 @@ class ReportController extends Controller
 
         $rows = User::query()
             ->collectors()
+            ->when($request->filled('q'), function ($query) use ($request) {
+                $query->where('name', 'like', '%'.$request->string('q')->toString().'%');
+            })
             ->orderBy('name')
             ->get()
             ->map(fn (User $collector) => [

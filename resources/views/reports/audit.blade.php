@@ -57,9 +57,15 @@
                 <p class="card-title">Rekonsiliasi per Petugas</p>
                 <p class="mt-0.5 text-xs text-slate-500">Selisih = nominal setoran terverifikasi &minus; total transaksi terlampir. Nilai ideal 0.</p>
             </div>
+            <div class="flex flex-wrap items-center gap-3">
+                <div class="w-full sm:w-56">
+                    <x-datatable-search id="q" placeholder="Cari nama petugas" />
+                </div>
+                <x-datatable-status />
+            </div>
         </div>
         <div class="overflow-x-auto">
-            <table class="w-full min-w-[980px]">
+            <table class="w-full min-w-[980px]" data-datatable>
                 <thead class="bg-slate-50/80">
                     <tr>
                         <th class="table-th">Petugas</th>
@@ -72,7 +78,7 @@
                         <th class="table-th text-right">Selisih</th>
                     </tr>
                 </thead>
-                <tbody>
+                <tbody data-datatable-body>
                     @forelse ($rows as $row)
                         <tr class="table-row">
                             <td class="table-td">

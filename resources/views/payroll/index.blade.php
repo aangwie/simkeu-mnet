@@ -122,9 +122,15 @@
     <div class="card mt-4 overflow-hidden">
         <div class="card-header">
             <p class="card-title">Riwayat Pencairan Honor</p>
+            <div class="flex flex-wrap items-center gap-3">
+                <div class="w-full sm:w-56">
+                    <x-datatable-search id="q" placeholder="Cari petugas / periode" />
+                </div>
+                <x-datatable-status />
+            </div>
         </div>
         <div class="overflow-x-auto">
-            <table class="w-full min-w-[760px]">
+            <table class="w-full min-w-[760px]" data-datatable>
                 <thead class="bg-slate-50/80">
                     <tr>
                         <th class="table-th">Periode</th>
@@ -138,7 +144,7 @@
                         <th class="table-th"></th>
                     </tr>
                 </thead>
-                <tbody>
+                <tbody data-datatable-body>
                     @forelse ($history as $payroll)
                         <tr class="table-row">
                             <td class="table-td text-xs font-bold">{{ periode_id($payroll->period_month . '-01') }}</td>
@@ -165,6 +171,8 @@
                 </tbody>
             </table>
         </div>
-        {{ $history->links() }}
+        <div data-datatable-pagination>
+            {{ $history->links() }}
+        </div>
     </div>
 @endsection

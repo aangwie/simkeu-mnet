@@ -11,6 +11,7 @@ use App\Http\Controllers\LedgerController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\PayrollController;
 use App\Http\Controllers\ReportController;
+use App\Http\Controllers\SettingsController;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/dashboard');
@@ -73,6 +74,16 @@ Route::middleware('auth')->group(function () {
         Route::get('buku-kas', [LedgerController::class, 'index'])->name('ledger.index');
         Route::get('laporan/arus-kas', [ReportController::class, 'cashflow'])->name('reports.cashflow');
         Route::get('laporan/audit-setoran', [ReportController::class, 'audit'])->name('reports.audit');
+
+        // Pengaturan sistem (pull GitHub, migrasi, cache, symlink)
+        Route::get('pengaturan', [SettingsController::class, 'index'])->name('settings.index');
+        Route::post('pengaturan', [SettingsController::class, 'update'])->name('settings.update');
+        Route::delete('pengaturan/token', [SettingsController::class, 'forgetToken'])->name('settings.token.destroy');
+        Route::post('pengaturan/pull', [SettingsController::class, 'pull'])->name('settings.pull');
+        Route::post('pengaturan/migrate', [SettingsController::class, 'migrate'])->name('settings.migrate');
+        Route::post('pengaturan/clear-cache', [SettingsController::class, 'clearCache'])->name('settings.clear-cache');
+        Route::post('pengaturan/symlink', [SettingsController::class, 'symlink'])->name('settings.symlink');
+        Route::delete('pengaturan/log', [SettingsController::class, 'clearLog'])->name('settings.log.destroy');
     });
 
     /*

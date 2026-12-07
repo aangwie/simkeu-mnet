@@ -17,12 +17,7 @@
         <form method="GET" class="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-5">
             <div class="lg:col-span-2">
                 <label class="label" for="q">Cari</label>
-                <div class="relative">
-                    <span class="pointer-events-none absolute inset-y-0 left-0 grid w-10 place-items-center text-slate-400">
-                        <x-icon name="search" class="h-4 w-4" />
-                    </span>
-                    <input id="q" name="q" value="{{ request('q') }}" placeholder="Nama, kode, telepon, alamat..." class="input pl-10">
-                </div>
+                <x-datatable-search id="q" placeholder="Nama, kode, telepon, alamat..." />
             </div>
 
             <div>
@@ -68,9 +63,13 @@
     </div>
 
     <div class="card overflow-hidden">
-        {{-- Tabel desktop --}}
-        <div class="hidden overflow-x-auto md:block">
-            <table class="w-full min-w-[820px]">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-3">
+            <p class="text-xs font-bold text-slate-600">Daftar Pelanggan</p>
+            <x-datatable-status />
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full min-w-[820px]" data-datatable>
                 <thead class="bg-slate-50/80">
                     <tr>
                         <th class="table-th">Pelanggan</th>
@@ -82,7 +81,7 @@
                         <th class="table-th text-right">Aksi</th>
                     </tr>
                 </thead>
-                <tbody>
+                <tbody data-datatable-body>
                     @forelse ($customers as $customer)
                         <tr class="table-row">
                             <td class="table-td">
@@ -136,36 +135,8 @@
             </table>
         </div>
 
-        {{-- Kartu mobile --}}
-        <div class="divide-y divide-slate-100 md:hidden">
-            @forelse ($customers as $customer)
-                <a href="{{ route('customers.show', $customer) }}" class="block p-4 transition hover:bg-slate-50">
-                    <div class="flex items-start gap-3">
-                        <x-avatar :name="$customer->name" />
-                        <div class="min-w-0 flex-1">
-                            <div class="flex items-start justify-between gap-2">
-                                <div class="min-w-0">
-                                    <p class="truncate text-sm font-bold text-slate-800">{{ $customer->name }}</p>
-                                    <p class="truncate text-[11px] text-slate-500">{{ $customer->customer_code }} &middot; {{ $customer->area ?: '-' }}</p>
-                                </div>
-                                <x-badge :color="$customer->status_color" dot>{{ $customer->status_label }}</x-badge>
-                            </div>
-                            <div class="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs">
-                                <span class="font-semibold text-slate-600">{{ rupiah($customer->monthly_fee) }} / bulan</span>
-                                @if ($customer->unpaid_amount > 0)
-                                    <span class="font-bold text-brand-700">Piutang {{ rupiah($customer->unpaid_amount) }}</span>
-                                @else
-                                    <span class="font-semibold text-emerald-600">Lunas</span>
-                                @endif
-                            </div>
-                        </div>
-                    </div>
-                </a>
-            @empty
-                <x-empty title="Pelanggan tidak ditemukan" message="Ubah filter pencarian atau tambahkan pelanggan baru." icon="users" />
-            @endforelse
+        <div data-datatable-pagination>
+            {{ $customers->links() }}
         </div>
-
-        {{ $customers->links() }}
     </div>
 @endsection

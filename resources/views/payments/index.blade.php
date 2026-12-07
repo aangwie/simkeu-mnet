@@ -70,12 +70,7 @@
 
             <div class="lg:col-span-2">
                 <label class="label" for="q">Cari</label>
-                <div class="relative">
-                    <span class="pointer-events-none absolute inset-y-0 left-0 grid w-10 place-items-center text-slate-400">
-                        <x-icon name="search" class="h-4 w-4" />
-                    </span>
-                    <input id="q" name="q" value="{{ request('q') }}" placeholder="Nama pelanggan / nomor tagihan" class="input pl-10">
-                </div>
+                <x-datatable-search id="q" placeholder="Nama pelanggan / nomor tagihan" />
             </div>
 
             <div class="flex items-end gap-2 sm:col-span-2 lg:col-span-5">
@@ -88,8 +83,12 @@
     </div>
 
     <div class="card overflow-hidden">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-3">
+            <p class="text-xs font-bold text-slate-600">Riwayat Pembayaran</p>
+            <x-datatable-status />
+        </div>
         <div class="overflow-x-auto">
-            <table class="w-full min-w-[860px]">
+            <table class="w-full min-w-[860px]" data-datatable>
                 <thead class="bg-slate-50/80">
                     <tr>
                         <th class="table-th">Tanggal</th>
@@ -102,7 +101,7 @@
                         <th class="table-th"></th>
                     </tr>
                 </thead>
-                <tbody>
+                <tbody data-datatable-body>
                     @forelse ($payments as $payment)
                         <tr class="table-row">
                             <td class="table-td">
@@ -140,6 +139,8 @@
                 </tbody>
             </table>
         </div>
-        {{ $payments->links() }}
+        <div data-datatable-pagination>
+            {{ $payments->links() }}
+        </div>
     </div>
 @endsection

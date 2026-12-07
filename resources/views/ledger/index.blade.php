@@ -56,7 +56,7 @@
             </div>
             <div class="lg:col-span-2">
                 <label class="label" for="q">Cari keterangan</label>
-                <input id="q" name="q" value="{{ request('q') }}" placeholder="Keterangan / kategori" class="input">
+                <x-datatable-search id="q" placeholder="Keterangan / kategori" />
             </div>
             <div class="flex items-end gap-2 sm:col-span-2 lg:col-span-6">
                 <button type="submit" class="btn-primary btn-sm"><x-icon name="search" class="h-4 w-4" /> Filter</button>
@@ -66,8 +66,12 @@
     </div>
 
     <div class="card overflow-hidden">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-3">
+            <p class="text-xs font-bold text-slate-600">Mutasi Buku Kas</p>
+            <x-datatable-status />
+        </div>
         <div class="overflow-x-auto">
-            <table class="w-full min-w-[820px]">
+            <table class="w-full min-w-[820px]" data-datatable>
                 <thead class="bg-slate-50/80">
                     <tr>
                         <th class="table-th">Tanggal</th>
@@ -79,7 +83,7 @@
                         <th class="table-th text-right">Nominal</th>
                     </tr>
                 </thead>
-                <tbody>
+                <tbody data-datatable-body>
                     @forelse ($ledgers as $ledger)
                         <tr class="table-row">
                             <td class="table-td text-xs">{{ tanggal_id($ledger->transaction_date, true) }}</td>
@@ -106,6 +110,8 @@
                 </tbody>
             </table>
         </div>
-        {{ $ledgers->links() }}
+        <div data-datatable-pagination>
+            {{ $ledgers->links() }}
+        </div>
     </div>
 @endsection

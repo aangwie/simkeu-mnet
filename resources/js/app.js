@@ -1,4 +1,6 @@
 import './bootstrap';
+import { initDataTables } from './datatable';
+import { initSettings } from './settings';
 
 /**
  * Interaksi ringan tanpa framework: sidebar mobile, dropdown, konfirmasi,
@@ -125,19 +127,10 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     /* ------------------------------------------------------------------ */
-    /* Filter pencarian tabel di sisi klien                                */
+    /* DataTable (pencarian instan + autocomplete) & pengaturan sistem      */
     /* ------------------------------------------------------------------ */
-    document.querySelectorAll('[data-table-filter]').forEach((input) => {
-        const target = document.querySelector(input.dataset.tableFilter);
-
-        input.addEventListener('input', () => {
-            const keyword = input.value.toLowerCase().trim();
-
-            target?.querySelectorAll('[data-filter-row]').forEach((row) => {
-                row.style.display = row.textContent.toLowerCase().includes(keyword) ? '' : 'none';
-            });
-        });
-    });
+    initDataTables();
+    initSettings();
 
     /* ------------------------------------------------------------------ */
     /* Salin teks (misal nomor invoice)                                    */
